@@ -1,0 +1,264 @@
+#include "transactionstab.h"
+#include "database/databasemanager.h"
+#include "dialogs/addtransactiondialog.h"
+#include "excel/excelimporter.h"
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QGridLayout>
+#include <QPushButton>
+#include <QHeaderView>
+#include <QMessageBox>
+#include <QFileDialog>
+#include <QLabel>
+
+static const QStringList HEADERS = {
+    "ID", "Date", "Product", "Category", "Source",
+    "Type", "Qty", "Unit Price", "Total", "Notes"
+};
+
+TransactionsTab::TransactionsTab(QWidget* parent) : QWidget(parent)
+{
+    setupUi();
+    refreshFilters();
+    loadData();
+}
+
+void TransactionsTab::setupUi()
+{
+    QVBoxLayout* main = new QVBoxLayout(this);
+    main->setContentsMargins(12, 12, 12, 12);
+    main->setSpacing(8);
+
+    // Filter row
+    QHBoxLayout* filterRow = new QHBoxLayout;
+    filterRow->setSpacing(8);
+    filterRow->addWidget(new QLabel("From:"));
+    m_fromDate = new QDateEdit(QDate::currentDate().addMonths(-1));
+    m_fromDate->setCalendarPopup(true);
+    m_fromDate->setDisplayFormat("yyyy-MM-dd");
+    filterRow->addWidget(m_fromDate);
+    filterRow->addWidget(new QLabel("To:"));
+    m_toDate = new QDateEdit(QDate::currentDate());
+    m_toDate->setCalendarPopup(true);
+    m_toDate->setDisplayFormat("yyyy-MM-dd");
+    filterRow->addWidget(m_toDate);
+    filterRow->addWidget(new QLabel("Type:"));
+    m_typeCombo = new QComboBox;
+    m_typeCombo->addItems({"All", "sell", "special-sell", "usage", "buy"});
+    filterRow->addWidget(m_typeCombo);
+    filterRow->addWidget(new QLabel("Category:"));
+    m_categoryCombo = new QComboBox;
+    m_categoryCombo->setMinimumWidth(120);
+    filterRow->addWidget(m_categoryCombo);
+    filterRow->addWidget(new QLabel("Source:"));
+    m_sourceCombo = new QComboBox;
+    m_sourceCombo->setMinimumWidth(120);
+    filterRow->addWidget(m_sourceCombo);
+
+    QPushButton* filterBtn = new QPushButton("Apply");
+    connect(filterBtn, &QPushButton::clicked, this, &TransactionsTab::applyFilter);
+    filterRow->addWidget(filterBtn);
+    filterRow->addStretch();
+    main->addLayout(filterRow);
+
+    connect(m_fromDate,     &QDateEdit::dateChanged,    this, &TransactionsTab::applyFilter);
+    connect(m_toDate,       &QDateEdit::dateChanged,    this, &TransactionsTab::applyFilter);
+    connect(m_typeCombo,    &QComboBox::currentIndexChanged, this, &TransactionsTab::applyFilter);
+    connect(m_categoryCombo,&QComboBox::currentIndexChanged, this, &TransactionsTab::applyFilter);
+    connect(m_sourceCombo,  &QComboBox::currentIndexChanged, this, &TransactionsTab::applyFilter);
+
+    // Toolbar
+    QHBoxLayout* toolbar = new QHBoxLayout;
+    QPushButton* addBtn    = new QPushButton("+ Add Transaction");
+    QPushButton* importBtn = new QPushButton("Import CSV / Excel");
+    QPushButton* delBtn    = new QPushButton("Delete");
+    delBtn->setStyleSheet("QPushButton { color:#c0392b; }");
+    toolbar->addWidget(addBtn);
+    toolbar->addWidget(importBtn);
+    toolbar->addStretch();
+    m_totalLabel = new QLabel;
+    m_totalLabel->setStyleSheet("font-weight:bold;");
+    toolbar->addWidget(m_totalLabel);
+    toolbar->addWidget(delBtn);
+    main->addLayout(toolbar);
+
+    connect(addBtn,    &QPushButton::clicked, this, &TransactionsTab::addTransaction);
+    connect(importBtn, &QPushButton::clicked, this, &TransactionsTab::importFile);
+    connect(delBtn,    &QPushButton::clicked, this, &TransactionsTab::deleteTransaction);
+
+    // Table
+    m_table = new QTableWidget;
+    m_table->setColumnCount(HEADERS.size());
+    m_table->setHorizontalHeaderLabels(HEADERS);
+    m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_table->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_table->setAlternatingRowColors(true);
+    m_table->setSortingEnabled(true);
+    m_table->verticalHeader()->setVisible(false);
+    m_table->setColumnHidden(0, true);
+    m_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    main->addWidget(m_table);
+}
+
+void TransactionsTab::refreshFilters()
+{
+    auto& db = DatabaseManager::instance();
+
+    QString prevCat = m_categoryCombo->currentText();
+    QString prevSrc = m_sourceCombo->currentText();
+
+    m_categoryCombo->blockSignals(true);
+    m_sourceCombo->blockSignals(true);
+
+    m_categoryCombo->clear();
+    m_categoryCombo->addItem("All");
+    m_categoryCombo->addItems(db.getCategories());
+
+    m_sourceCombo->clear();
+    m_sourceCombo->addItem("All");
+    m_sourceCombo->addItems(db.getSources());
+
+    int ci = m_categoryCombo->findText(prevCat);
+    m_categoryCombo->setCurrentIndex(ci >= 0 ? ci : 0);
+    int si = m_sourceCombo->findText(prevSrc);
+    m_sourceCombo->setCurrentIndex(si >= 0 ? si : 0);
+
+    m_categoryCombo->blockSignals(false);
+    m_sourceCombo->blockSignals(false);
+
+    loadData();
+}
+
+void TransactionsTab::applyFilter()
+{
+    loadData();
+}
+
+void TransactionsTab::loadData()
+{
+    QDate from = m_fromDate->date();
+    QDate to   = m_toDate->date();
+    QString type     = m_typeCombo->currentIndex() == 0    ? QString() : m_typeCombo->currentText();
+    QString category = m_categoryCombo->currentIndex() == 0 ? QString() : m_categoryCombo->currentText();
+    QString source   = m_sourceCombo->currentIndex() == 0   ? QString() : m_sourceCombo->currentText();
+
+    auto txList = DatabaseManager::instance().getTransactions(from, to, type, category, source);
+
+    m_table->setSortingEnabled(false);
+    m_table->setRowCount(0);
+    m_table->setRowCount(txList.size());
+
+    double totalRevenue = 0, totalCost = 0;
+    int row = 0;
+    for (const auto& t : txList) {
+        m_table->setItem(row, 0, new QTableWidgetItem(QString::number(t.id)));
+        m_table->setItem(row, 1, new QTableWidgetItem(t.date.toString("yyyy-MM-dd")));
+        m_table->setItem(row, 2, new QTableWidgetItem(t.productName));
+        m_table->setItem(row, 3, new QTableWidgetItem(t.category));
+        m_table->setItem(row, 4, new QTableWidgetItem(t.source));
+
+        QTableWidgetItem* typeItem = new QTableWidgetItem(t.type.toUpper());
+        QColor typeColor;
+        if      (t.type == "sell")         typeColor = QColor("#27ae60");  // green
+        else if (t.type == "special-sell") typeColor = QColor("#8e44ad");  // purple
+        else if (t.type == "usage")        typeColor = QColor("#e67e22");  // orange
+        else                               typeColor = QColor("#e74c3c");  // red (buy)
+        typeItem->setForeground(typeColor);
+        typeItem->setTextAlignment(Qt::AlignCenter);
+        m_table->setItem(row, 5, typeItem);
+
+        auto numItem = [&](int col, double val, const QString& fmt = "%1") {
+            QTableWidgetItem* item = new QTableWidgetItem(fmt.arg(val, 0, 'f', 2));
+            item->setData(Qt::UserRole, val);
+            item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+            m_table->setItem(row, col, item);
+        };
+        numItem(6, t.quantity, "%1");
+        numItem(7, t.price,    "$%1");
+        numItem(8, t.total,    "$%1");
+        m_table->setItem(row, 9, new QTableWidgetItem(t.notes));
+
+        if (t.type == "sell" || t.type == "special-sell") totalRevenue += t.total;
+        else if (t.type == "buy")                         totalCost    += t.total;
+        ++row;
+    }
+
+    m_table->setSortingEnabled(true);
+    m_table->resizeColumnsToContents();
+    m_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+
+    m_totalLabel->setText(QString("Revenue: $%1  |  Purchases: $%2  |  %3 rows")
+        .arg(totalRevenue, 0, 'f', 2)
+        .arg(totalCost,    0, 'f', 2)
+        .arg(txList.size()));
+}
+
+int TransactionsTab::selectedTxId() const
+{
+    int row = m_table->currentRow();
+    if (row < 0) return -1;
+    QTableWidgetItem* item = m_table->item(row, 0);
+    return item ? item->text().toInt() : -1;
+}
+
+void TransactionsTab::addTransaction()
+{
+    AddTransactionDialog dlg(this);
+    if (dlg.exec() == QDialog::Accepted) {
+        if (DatabaseManager::instance().addTransaction(dlg.transaction())) {
+            loadData();
+            emit dataChanged();
+        } else {
+            QMessageBox::warning(this, "Error", "Failed to add transaction.");
+        }
+    }
+}
+
+void TransactionsTab::deleteTransaction()
+{
+    int id = selectedTxId();
+    if (id < 0) { QMessageBox::information(this, "Select", "Please select a transaction first."); return; }
+
+    auto ret = QMessageBox::question(this, "Confirm Delete", "Delete this transaction?");
+    if (ret != QMessageBox::Yes) return;
+
+    if (DatabaseManager::instance().deleteTransaction(id)) {
+        loadData();
+        emit dataChanged();
+    } else {
+        QMessageBox::warning(this, "Error", "Failed to delete transaction.");
+    }
+}
+
+void TransactionsTab::importFile()
+{
+    QString path = QFileDialog::getOpenFileName(this, "Import File", {},
+        "Spreadsheet files (*.csv *.xlsx *.xls);;CSV files (*.csv);;All files (*)");
+    if (path.isEmpty()) return;
+
+    ExcelImporter importer;
+    auto result = importer.import(path);
+    if (!result.error.isEmpty()) {
+        QMessageBox::warning(this, "Import Error", result.error);
+        return;
+    }
+
+    int imported = 0, failed = 0;
+    for (const auto& t : result.transactions) {
+        if (DatabaseManager::instance().addTransaction(t)) ++imported;
+        else                                               ++failed;
+    }
+
+    QMessageBox::information(this, "Import Complete",
+        QString("Imported: %1 rows\nFailed: %2 rows%3")
+            .arg(imported)
+            .arg(failed)
+            .arg(failed > 0 ? "\n\nFailed rows may have unknown product names. "
+                              "Add the products first, then re-import." : ""));
+
+    if (imported > 0) {
+        loadData();
+        emit dataChanged();
+    }
+}

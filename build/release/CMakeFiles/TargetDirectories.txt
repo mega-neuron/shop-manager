@@ -1,0 +1,5 @@
+D:/Work/others/financial-report/build/release/CMakeFiles/ShopManager.dir
+D:/Work/others/financial-report/build/release/CMakeFiles/edit_cache.dir
+D:/Work/others/financial-report/build/release/CMakeFiles/rebuild_cache.dir
+D:/Work/others/financial-report/build/release/CMakeFiles/ShopManager_autogen_timestamp_deps.dir
+D:/Work/others/financial-report/build/release/CMakeFiles/ShopManager_autogen.dir
