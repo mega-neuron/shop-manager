@@ -57,6 +57,8 @@ set(HEADERS
     database/databasemanager.h
     models/product.h
     models/transaction.h
+    utils/format.h
+    utils/cleanspinbox.h
     tabs/dashboardtab.h
     tabs/productstab.h
     tabs/transactionstab.h

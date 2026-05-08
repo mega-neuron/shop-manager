@@ -21,6 +21,7 @@ private slots:
     void addTransaction();
     void deleteTransaction();
     void importFile();
+    void exportCsv();
     void applyFilter();
 
 private:

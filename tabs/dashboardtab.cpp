@@ -1,5 +1,6 @@
 #include "dashboardtab.h"
 #include "database/databasemanager.h"
+#include "utils/format.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QGridLayout>
@@ -21,11 +22,6 @@
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
 QT_CHARTS_USE_NAMESPACE
 #endif
-
-static QString fmtMoney(double v)
-{
-    return QString("$%1").arg(v, 0, 'f', 2);
-}
 
 DashboardTab::DashboardTab(QWidget* parent) : QWidget(parent)
 {
@@ -95,7 +91,6 @@ void DashboardTab::setupUi()
     addPreset("Today",   0);
     addPreset("30d",     1);
     addPreset("3 mo",    3);
-    addPreset("This yr", 0);   // override below
     {
         QPushButton* btn = new QPushButton("This yr");
         btn->setFixedHeight(28);
@@ -105,7 +100,6 @@ void DashboardTab::setupUi()
             refresh();
         });
         dateRow->addWidget(btn);
-        // remove the duplicate "This yr" added by addPreset
     }
     dateRow->addStretch();
 
@@ -178,7 +172,7 @@ void DashboardTab::refresh()
     m_lblRevenue->setText(fmtMoney(kpi.totalRevenue));
     m_lblCost->setText(fmtMoney(kpi.totalCost));
     m_lblProfit->setText(fmtMoney(kpi.grossProfit));
-    m_lblMargin->setText(QString("%1%").arg(kpi.avgMargin, 0, 'f', 1));
+    m_lblMargin->setText(QString("%1%").arg(fmtNum(kpi.avgMargin)));
     m_lblOwnUse->setText(fmtMoney(kpi.ownUseCost));
     m_lblTxCount->setText(QString::number(kpi.txCount));
 
@@ -295,7 +289,7 @@ void DashboardTab::refreshCategory()
     for (auto* slice : series->slices())
         slice->setLabel(QString("%1\n%2%")
             .arg(slice->label())
-            .arg(slice->percentage() * 100, 0, 'f', 1));
+            .arg(fmtNum(slice->percentage() * 100)));
 
     QChart* chart = new QChart;
     chart->addSeries(series);

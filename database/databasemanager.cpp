@@ -80,14 +80,13 @@ bool DatabaseManager::createTables()
 bool DatabaseManager::addProduct(const Product& p)
 {
     QSqlQuery q;
-    q.prepare("INSERT INTO products (name, category, source, unit_cost, sell_price, sku) "
-              "VALUES (:name, :cat, :src, :cost, :sell, :sku)");
+    q.prepare("INSERT INTO products (name, category, source, unit_cost, sell_price) "
+              "VALUES (:name, :cat, :src, :cost, :sell)");
     q.bindValue(":name", p.name);
     q.bindValue(":cat",  p.category);
     q.bindValue(":src",  p.source);
     q.bindValue(":cost", p.unitCost);
     q.bindValue(":sell", p.sellPrice);
-    q.bindValue(":sku",  p.sku);
     if (!q.exec()) { qWarning() << q.lastError().text(); return false; }
     return true;
 }
@@ -96,13 +95,12 @@ bool DatabaseManager::updateProduct(const Product& p)
 {
     QSqlQuery q;
     q.prepare("UPDATE products SET name=:name, category=:cat, source=:src, "
-              "unit_cost=:cost, sell_price=:sell, sku=:sku WHERE id=:id");
+              "unit_cost=:cost, sell_price=:sell WHERE id=:id");
     q.bindValue(":name", p.name);
     q.bindValue(":cat",  p.category);
     q.bindValue(":src",  p.source);
     q.bindValue(":cost", p.unitCost);
     q.bindValue(":sell", p.sellPrice);
-    q.bindValue(":sku",  p.sku);
     q.bindValue(":id",   p.id);
     if (!q.exec()) { qWarning() << q.lastError().text(); return false; }
     return true;
@@ -121,11 +119,11 @@ QList<Product> DatabaseManager::getProducts(const QString& search)
 {
     QSqlQuery q;
     if (search.isEmpty()) {
-        q.prepare("SELECT id, name, category, source, unit_cost, sell_price, sku, created_at "
+        q.prepare("SELECT id, name, category, source, unit_cost, sell_price, created_at "
                   "FROM products ORDER BY name COLLATE NOCASE");
     } else {
-        q.prepare("SELECT id, name, category, source, unit_cost, sell_price, sku, created_at "
-                  "FROM products WHERE name LIKE :s OR category LIKE :s OR sku LIKE :s "
+        q.prepare("SELECT id, name, category, source, unit_cost, sell_price, created_at "
+                  "FROM products WHERE name LIKE :s OR category LIKE :s "
                   "ORDER BY name COLLATE NOCASE");
         q.bindValue(":s", "%" + search + "%");
     }
@@ -140,8 +138,7 @@ QList<Product> DatabaseManager::getProducts(const QString& search)
         p.source    = q.value(3).toString();
         p.unitCost  = q.value(4).toDouble();
         p.sellPrice = q.value(5).toDouble();
-        p.sku       = q.value(6).toString();
-        p.createdAt = q.value(7).toString();
+        p.createdAt = q.value(6).toString();
         list.append(p);
     }
     return list;
@@ -150,7 +147,7 @@ QList<Product> DatabaseManager::getProducts(const QString& search)
 Product DatabaseManager::getProductById(int id)
 {
     QSqlQuery q;
-    q.prepare("SELECT id, name, category, source, unit_cost, sell_price, sku, created_at "
+    q.prepare("SELECT id, name, category, source, unit_cost, sell_price, created_at "
               "FROM products WHERE id=:id");
     q.bindValue(":id", id);
     q.exec();
@@ -162,8 +159,7 @@ Product DatabaseManager::getProductById(int id)
         p.source    = q.value(3).toString();
         p.unitCost  = q.value(4).toDouble();
         p.sellPrice = q.value(5).toDouble();
-        p.sku       = q.value(6).toString();
-        p.createdAt = q.value(7).toString();
+        p.createdAt = q.value(6).toString();
         return p;
     }
     return {};

@@ -1,5 +1,6 @@
 #include "inventorytab.h"
 #include "database/databasemanager.h"
+#include "utils/format.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QPushButton>
@@ -49,22 +50,6 @@ void InventoryTab::setupUi()
     m_table->verticalHeader()->setVisible(false);
     m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     main->addWidget(m_table);
-
-    // Legend
-    QHBoxLayout* legend = new QHBoxLayout;
-    auto addLegend = [&](const QString& color, const QString& label) {
-        QLabel* dot = new QLabel;
-        dot->setFixedSize(14, 14);
-        dot->setStyleSheet(QString("background:%1; border-radius:7px;").arg(color));
-        legend->addWidget(dot);
-        legend->addWidget(new QLabel(label));
-        legend->addSpacing(16);
-    };
-    addLegend("#e74c3c", "Out of stock");
-    addLegend("#f39c12", "Low stock (≤5)");
-    addLegend("#ffffff", "Normal");
-    legend->addStretch();
-    main->addLayout(legend);
 }
 
 void InventoryTab::refresh()
@@ -104,15 +89,13 @@ void InventoryTab::loadData()
         m_table->setItem(row, 1, new QTableWidgetItem(item.category));
         m_table->setItem(row, 2, new QTableWidgetItem(item.source));
 
-        QTableWidgetItem* stockItem = new QTableWidgetItem;
-        stockItem->setData(Qt::DisplayRole, item.stock);
+        QTableWidgetItem* stockItem = new QTableWidgetItem(fmtNum(item.stock));
         stockItem->setData(Qt::UserRole, item.stock);
         stockItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
         m_table->setItem(row, 3, stockItem);
 
         auto moneyItem = [&](int col, double val) {
-            QTableWidgetItem* it = new QTableWidgetItem(
-                QString("$%1").arg(val, 0, 'f', 2));
+            QTableWidgetItem* it = new QTableWidgetItem(fmtMoney(val));
             it->setData(Qt::UserRole, val);
             it->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
             m_table->setItem(row, col, it);
@@ -121,17 +104,8 @@ void InventoryTab::loadData()
         moneyItem(5, item.sellPrice);
         moneyItem(6, item.stockValue);
 
-        // Color-code rows
-        QColor rowColor;
-        if (item.stock <= 0)    { rowColor = QColor("#fde8e8"); ++outOfStock; }
-        else if (item.stock <= 5) { rowColor = QColor("#fef9e7"); ++lowStock; }
-
-        if (rowColor.isValid()) {
-            for (int c = 0; c < HEADERS.size(); ++c) {
-                if (m_table->item(row, c))
-                    m_table->item(row, c)->setBackground(rowColor);
-            }
-        }
+        if (item.stock <= 0)      ++outOfStock;
+        else if (item.stock <= 5) ++lowStock;
 
         totalValue += item.stockValue;
         ++row;
@@ -142,8 +116,8 @@ void InventoryTab::loadData()
     m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
 
     m_summaryLabel->setText(
-        QString("Total Stock Value: $%1  |  Out of stock: %2  |  Low stock: %3")
-            .arg(totalValue, 0, 'f', 2)
+        QString("Total Stock Value: %1  |  Out of stock: %2  |  Low stock: %3")
+            .arg(fmtMoney(totalValue))
             .arg(outOfStock)
             .arg(lowStock));
 }

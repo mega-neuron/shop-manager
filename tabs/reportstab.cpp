@@ -1,5 +1,6 @@
 #include "reportstab.h"
 #include "database/databasemanager.h"
+#include "utils/format.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QSplitter>
@@ -163,7 +164,11 @@ void ReportsTab::loadData()
             m_table->setItem(row, 2, new QTableWidgetItem(s.source));
 
             auto mitem = [&](int col, double v, const QString& fmt = "$%1") {
-                QTableWidgetItem* it = new QTableWidgetItem(fmt.arg(v, 0, 'f', 2));
+                QString display;
+                if      (fmt == "$%1") display = fmtMoney(v);
+                else if (fmt == "%1%") display = fmtNum(v) + "%";
+                else                   display = fmtNum(v);
+                QTableWidgetItem* it = new QTableWidgetItem(display);
                 it->setData(Qt::UserRole, v);
                 it->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
                 m_table->setItem(row, col, it);
@@ -190,8 +195,8 @@ void ReportsTab::loadData()
         m_table->setSortingEnabled(true);
         m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
         m_summaryLabel->setText(
-            QString("Total Revenue: $%1  |  Total Profit: $%2  |  Total Qty Sold: %3")
-                .arg(totRev, 0,'f',2).arg(totProfit, 0,'f',2).arg(totQty, 0,'f',0));
+            QString("Total Revenue: %1  |  Total Profit: %2  |  Total Qty Sold: %3")
+                .arg(fmtMoney(totRev)).arg(fmtMoney(totProfit)).arg(fmtNum(totQty)));
         updateChart(labels, revenues, profits);
 
     } else if (groupBy == "Category") {
@@ -209,7 +214,11 @@ void ReportsTab::loadData()
             double margin = s.revenue > 0 ? s.profit / s.revenue * 100 : 0;
             m_table->setItem(row, 0, new QTableWidgetItem(s.category));
             auto mitem = [&](int col, double v, const QString& fmt = "$%1") {
-                QTableWidgetItem* it = new QTableWidgetItem(fmt.arg(v, 0, 'f', 2));
+                QString display;
+                if      (fmt == "$%1") display = fmtMoney(v);
+                else if (fmt == "%1%") display = fmtNum(v) + "%";
+                else                   display = fmtNum(v);
+                QTableWidgetItem* it = new QTableWidgetItem(display);
                 it->setData(Qt::UserRole, v);
                 it->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
                 m_table->setItem(row, col, it);
@@ -222,8 +231,8 @@ void ReportsTab::loadData()
         }
         m_table->setSortingEnabled(true);
         m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-        m_summaryLabel->setText(QString("Total Revenue: $%1  |  Total Profit: $%2")
-            .arg(totRev, 0,'f',2).arg(totProfit, 0,'f',2));
+        m_summaryLabel->setText(QString("Total Revenue: %1  |  Total Profit: %2")
+            .arg(fmtMoney(totRev)).arg(fmtMoney(totProfit)));
         updateChart(labels, revenues, profits);
 
     } else if (groupBy == "Source") {
@@ -241,7 +250,11 @@ void ReportsTab::loadData()
             double margin = s.revenue > 0 ? s.profit / s.revenue * 100 : 0;
             m_table->setItem(row, 0, new QTableWidgetItem(s.source));
             auto mitem = [&](int col, double v, const QString& fmt = "$%1") {
-                QTableWidgetItem* it = new QTableWidgetItem(fmt.arg(v, 0, 'f', 2));
+                QString display;
+                if      (fmt == "$%1") display = fmtMoney(v);
+                else if (fmt == "%1%") display = fmtNum(v) + "%";
+                else                   display = fmtNum(v);
+                QTableWidgetItem* it = new QTableWidgetItem(display);
                 it->setData(Qt::UserRole, v);
                 it->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
                 m_table->setItem(row, col, it);
@@ -254,8 +267,8 @@ void ReportsTab::loadData()
         }
         m_table->setSortingEnabled(true);
         m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-        m_summaryLabel->setText(QString("Total Revenue: $%1  |  Total Profit: $%2")
-            .arg(totRev, 0,'f',2).arg(totProfit, 0,'f',2));
+        m_summaryLabel->setText(QString("Total Revenue: %1  |  Total Profit: %2")
+            .arg(fmtMoney(totRev)).arg(fmtMoney(totProfit)));
         updateChart(labels, revenues, profits);
 
     } else if (groupBy == "Type") {
@@ -282,7 +295,8 @@ void ReportsTab::loadData()
             m_table->setItem(row, 0, typeItem);
 
             auto numItem = [&](int col, double v, const QString& fmt) {
-                QTableWidgetItem* it = new QTableWidgetItem(fmt.arg(v, 0, 'f', 2));
+                QString display = (fmt == "$%1") ? fmtMoney(v) : fmtNum(v);
+                QTableWidgetItem* it = new QTableWidgetItem(display);
                 it->setData(Qt::UserRole, v);
                 it->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
                 m_table->setItem(row, col, it);
@@ -304,8 +318,8 @@ void ReportsTab::loadData()
         m_table->setSortingEnabled(true);
         m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
         m_summaryLabel->setText(
-            QString("Total Transactions: %1  |  Total Amount: $%2")
-                .arg(totalTx).arg(totalAmount, 0,'f',2));
+            QString("Total Transactions: %1  |  Total Amount: %2")
+                .arg(totalTx).arg(fmtMoney(totalAmount)));
         updateChart(labels, amounts, zeros);
 
     } else {  // Daily
@@ -322,8 +336,7 @@ void ReportsTab::loadData()
         for (const auto& d : data) {
             m_table->setItem(row, 0, new QTableWidgetItem(d.date.toString("yyyy-MM-dd")));
             auto mitem = [&](int col, double v) {
-                QTableWidgetItem* it = new QTableWidgetItem(
-                    QString("$%1").arg(v, 0, 'f', 2));
+                QTableWidgetItem* it = new QTableWidgetItem(fmtMoney(v));
                 it->setData(Qt::UserRole, v);
                 it->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
                 m_table->setItem(row, col, it);
@@ -336,8 +349,8 @@ void ReportsTab::loadData()
         }
         m_table->setSortingEnabled(true);
         m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-        m_summaryLabel->setText(QString("Total Revenue: $%1  |  Total Profit: $%2  |  %3 days")
-            .arg(totRev, 0,'f',2).arg(totProfit, 0,'f',2).arg(data.size()));
+        m_summaryLabel->setText(QString("Total Revenue: %1  |  Total Profit: %2  |  %3 days")
+            .arg(fmtMoney(totRev)).arg(fmtMoney(totProfit)).arg(data.size()));
         updateChart(labels, revenues, profits);
     }
 

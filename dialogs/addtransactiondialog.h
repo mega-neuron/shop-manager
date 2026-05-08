@@ -2,10 +2,11 @@
 #include <QDialog>
 #include <QComboBox>
 #include <QDateEdit>
-#include <QDoubleSpinBox>
 #include <QLineEdit>
 #include <QLabel>
+#include <QCheckBox>
 #include "models/transaction.h"
+#include "utils/cleanspinbox.h"
 
 class AddTransactionDialog : public QDialog
 {
@@ -13,23 +14,28 @@ class AddTransactionDialog : public QDialog
 public:
     explicit AddTransactionDialog(QWidget* parent = nullptr);
     Transaction transaction() const;
+    bool        addAnother() const;
 
 private:
-    QComboBox*      m_typeCombo;
-    QDateEdit*      m_date;
-    QComboBox*      m_productCombo;
-    QDoubleSpinBox* m_quantity;
-    QDoubleSpinBox* m_price;
-    QLineEdit*      m_notes;
-    QLabel*         m_totalLabel;
-    QLabel*         m_stockLabel;
+    QComboBox*    m_typeCombo;
+    QDateEdit*    m_date;
+    QComboBox*    m_productCombo;
+    CleanSpinBox* m_quantity;
+    CleanSpinBox* m_price;
+    QLineEdit*    m_notes;
+    QLabel*       m_totalLabel;
+    QLabel*       m_stockLabel;
+    QCheckBox*    m_addAnother;
 
-    QMap<QString, int>    m_productIds;
-    QMap<int, double>     m_productCost;
-    QMap<int, double>     m_productSellPrice;
+    QMap<QString, int> m_productIds;
+    QMap<int, double>  m_productCost;
+    QMap<int, double>  m_productSellPrice;
+    QMap<int, double>  m_productStock;
 
     void setupUi();
+    void reloadProducts(const QString& selectName = {});
     void onProductChanged();
     void onTypeChanged();
     void updateTotal();
+    void newProduct();
 };

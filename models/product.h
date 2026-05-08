@@ -8,6 +8,5 @@ struct Product {
     QString source;       // supplier / vendor
     double  unitCost  = 0.0;
     double  sellPrice = 0.0;
-    QString sku;
     QString createdAt;
 };

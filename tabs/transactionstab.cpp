@@ -2,6 +2,7 @@
 #include "database/databasemanager.h"
 #include "dialogs/addtransactiondialog.h"
 #include "excel/excelimporter.h"
+#include "utils/format.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QGridLayout>
@@ -10,6 +11,8 @@
 #include <QMessageBox>
 #include <QFileDialog>
 #include <QLabel>
+#include <QFile>
+#include <QTextStream>
 
 static const QStringList HEADERS = {
     "ID", "Date", "Product", "Category", "Source",
@@ -71,10 +74,12 @@ void TransactionsTab::setupUi()
     QHBoxLayout* toolbar = new QHBoxLayout;
     QPushButton* addBtn    = new QPushButton("+ Add Transaction");
     QPushButton* importBtn = new QPushButton("Import CSV / Excel");
+    QPushButton* exportBtn = new QPushButton("Export CSV");
     QPushButton* delBtn    = new QPushButton("Delete");
     delBtn->setStyleSheet("QPushButton { color:#c0392b; }");
     toolbar->addWidget(addBtn);
     toolbar->addWidget(importBtn);
+    toolbar->addWidget(exportBtn);
     toolbar->addStretch();
     m_totalLabel = new QLabel;
     m_totalLabel->setStyleSheet("font-weight:bold;");
@@ -84,6 +89,7 @@ void TransactionsTab::setupUi()
 
     connect(addBtn,    &QPushButton::clicked, this, &TransactionsTab::addTransaction);
     connect(importBtn, &QPushButton::clicked, this, &TransactionsTab::importFile);
+    connect(exportBtn, &QPushButton::clicked, this, &TransactionsTab::exportCsv);
     connect(delBtn,    &QPushButton::clicked, this, &TransactionsTab::deleteTransaction);
 
     // Table
@@ -168,15 +174,15 @@ void TransactionsTab::loadData()
         typeItem->setTextAlignment(Qt::AlignCenter);
         m_table->setItem(row, 5, typeItem);
 
-        auto numItem = [&](int col, double val, const QString& fmt = "%1") {
-            QTableWidgetItem* item = new QTableWidgetItem(fmt.arg(val, 0, 'f', 2));
-            item->setData(Qt::UserRole, val);
+        auto numItem = [&](int col, const QString& display, double sortVal) {
+            QTableWidgetItem* item = new QTableWidgetItem(display);
+            item->setData(Qt::UserRole, sortVal);
             item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
             m_table->setItem(row, col, item);
         };
-        numItem(6, t.quantity, "%1");
-        numItem(7, t.price,    "$%1");
-        numItem(8, t.total,    "$%1");
+        numItem(6, fmtNum(t.quantity),   t.quantity);
+        numItem(7, fmtMoney(t.price),    t.price);
+        numItem(8, fmtMoney(t.total),    t.total);
         m_table->setItem(row, 9, new QTableWidgetItem(t.notes));
 
         if (t.type == "sell")                                    totalRevenue += t.total;
@@ -188,9 +194,9 @@ void TransactionsTab::loadData()
     m_table->resizeColumnsToContents();
     m_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
 
-    m_totalLabel->setText(QString("Revenue: $%1  |  Purchases: $%2  |  %3 rows")
-        .arg(totalRevenue, 0, 'f', 2)
-        .arg(totalCost,    0, 'f', 2)
+    m_totalLabel->setText(QString("Revenue: %1  |  Purchases: %2  |  %3 rows")
+        .arg(fmtMoney(totalRevenue))
+        .arg(fmtMoney(totalCost))
         .arg(txList.size()));
 }
 
@@ -204,14 +210,19 @@ int TransactionsTab::selectedTxId() const
 
 void TransactionsTab::addTransaction()
 {
-    AddTransactionDialog dlg(this);
-    if (dlg.exec() == QDialog::Accepted) {
-        if (DatabaseManager::instance().addTransaction(dlg.transaction())) {
-            loadData();
-            emit dataChanged();
-        } else {
+    while (true) {
+        AddTransactionDialog dlg(this);
+        if (dlg.exec() != QDialog::Accepted) break;
+
+        if (!DatabaseManager::instance().addTransaction(dlg.transaction())) {
             QMessageBox::warning(this, "Error", "Failed to add transaction.");
+            continue;
         }
+
+        loadData();
+        emit dataChanged();
+
+        if (!dlg.addAnother()) break;
     }
 }
 
@@ -261,4 +272,55 @@ void TransactionsTab::importFile()
         loadData();
         emit dataChanged();
     }
+}
+
+void TransactionsTab::exportCsv()
+{
+    if (m_table->rowCount() == 0) {
+        QMessageBox::information(this, "Nothing to export",
+            "The current view has no transactions.");
+        return;
+    }
+
+    QString defaultName = QString("transactions_%1_to_%2.csv")
+        .arg(m_fromDate->date().toString("yyyy-MM-dd"))
+        .arg(m_toDate->date().toString("yyyy-MM-dd"));
+
+    QString path = QFileDialog::getSaveFileName(this, "Export Transactions",
+        defaultName, "CSV files (*.csv)");
+    if (path.isEmpty()) return;
+
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QMessageBox::warning(this, "Export Error", "Cannot write to file:\n" + path);
+        return;
+    }
+
+    QTextStream out(&file);
+    out.setEncoding(QStringConverter::Utf8);
+
+    // Header (skip the hidden ID column)
+    QStringList hdrs;
+    for (int c = 1; c < m_table->columnCount(); ++c)
+        hdrs << m_table->horizontalHeaderItem(c)->text();
+    out << hdrs.join(",") << "\n";
+
+    auto escape = [](QString v) {
+        if (v.contains(',') || v.contains('"') || v.contains('\n'))
+            v = "\"" + v.replace("\"", "\"\"") + "\"";
+        return v;
+    };
+
+    for (int r = 0; r < m_table->rowCount(); ++r) {
+        QStringList row;
+        for (int c = 1; c < m_table->columnCount(); ++c) {
+            QTableWidgetItem* item = m_table->item(r, c);
+            row << escape(item ? item->text() : QString());
+        }
+        out << row.join(",") << "\n";
+    }
+
+    QMessageBox::information(this, "Export Complete",
+        QString("Exported %1 transactions to:\n%2")
+            .arg(m_table->rowCount()).arg(path));
 }

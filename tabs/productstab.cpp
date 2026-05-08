@@ -1,17 +1,17 @@
 #include "productstab.h"
 #include "database/databasemanager.h"
 #include "dialogs/addproductdialog.h"
+#include "utils/format.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QPushButton>
 #include <QLabel>
 #include <QHeaderView>
 #include <QMessageBox>
-#include <QLocale>
 
 static const QStringList HEADERS = {
     "ID", "Name", "Category", "Source / Supplier",
-    "Buy Price", "Sell Price", "SKU", "Created"
+    "Buy Price", "Sell Price", "Created"
 };
 
 ProductsTab::ProductsTab(QWidget* parent) : QWidget(parent)
@@ -29,7 +29,7 @@ void ProductsTab::setupUi()
     // Toolbar
     QHBoxLayout* toolbar = new QHBoxLayout;
     m_search = new QLineEdit;
-    m_search->setPlaceholderText("Search by name, category, SKU…");
+    m_search->setPlaceholderText("Search by name or category…");
     m_search->setClearButtonEnabled(true);
     m_search->setMaximumWidth(320);
     connect(m_search, &QLineEdit::textChanged, this, &ProductsTab::onSearch);
@@ -74,7 +74,6 @@ void ProductsTab::loadData(const QString& search)
     m_table->setRowCount(0);
     m_table->setRowCount(products.size());
 
-    QLocale locale;
     int row = 0;
     for (const auto& p : products) {
         m_table->setItem(row, 0, new QTableWidgetItem(QString::number(p.id)));
@@ -83,8 +82,7 @@ void ProductsTab::loadData(const QString& search)
         m_table->setItem(row, 3, new QTableWidgetItem(p.source));
 
         auto moneyItem = [&](int col, double val) {
-            QTableWidgetItem* item = new QTableWidgetItem(
-                QString("$%1").arg(val, 0, 'f', 2));
+            QTableWidgetItem* item = new QTableWidgetItem(fmtMoney(val));
             item->setData(Qt::UserRole, val);   // for sorting
             item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
             m_table->setItem(row, col, item);
@@ -92,8 +90,7 @@ void ProductsTab::loadData(const QString& search)
         moneyItem(4, p.unitCost);
         moneyItem(5, p.sellPrice);
 
-        m_table->setItem(row, 6, new QTableWidgetItem(p.sku));
-        m_table->setItem(row, 7, new QTableWidgetItem(p.createdAt));
+        m_table->setItem(row, 6, new QTableWidgetItem(p.createdAt));
         ++row;
     }
     m_table->setSortingEnabled(true);
@@ -111,14 +108,19 @@ int ProductsTab::selectedProductId() const
 
 void ProductsTab::addProduct()
 {
-    AddProductDialog dlg(this);
-    if (dlg.exec() == QDialog::Accepted) {
-        if (DatabaseManager::instance().addProduct(dlg.product())) {
-            loadData(m_search->text());
-            emit dataChanged();
-        } else {
+    while (true) {
+        AddProductDialog dlg(this);
+        if (dlg.exec() != QDialog::Accepted) break;
+
+        if (!DatabaseManager::instance().addProduct(dlg.product())) {
             QMessageBox::warning(this, "Error", "Failed to add product. Name may already exist.");
+            continue;   // keep showing dialog with same data so user can fix
         }
+
+        loadData(m_search->text());
+        emit dataChanged();
+
+        if (!dlg.addAnother()) break;
     }
 }
 
