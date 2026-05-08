@@ -246,12 +246,15 @@ void DashboardTab::refreshTopProducts()
     revSet->setColor(QColor("#2196F3"));
     profitSet->setColor(QColor("#4CAF50"));
 
+    // QBarCategoryAxis indexes from bottom (0) to top.
+    // To put the highest-revenue product at the top, iterate from lowest to highest
+    // so revSet[0] (bottom) = lowest, revSet[last] (top) = highest, with matching labels.
     QStringList categories;
     for (int i = cnt - 1; i >= 0; --i) {
         const auto& p = data[i];
         *revSet    << p.revenue;
         *profitSet << p.profit;
-        categories.prepend(p.name.length() > 20 ? p.name.left(18) + "…" : p.name);
+        categories.append(p.name.length() > 20 ? p.name.left(18) + "…" : p.name);
     }
 
     series->append(revSet);

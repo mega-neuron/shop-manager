@@ -357,8 +357,11 @@ void ReportsTab::updateChart(const QStringList& labels,
     revSet->setColor(QColor("#2196F3"));
     profitSet->setColor(QColor("#4CAF50"));
 
+    // Input is sorted DESC (highest first). QBarCategoryAxis index 0 is the BOTTOM
+    // of the chart, so iterate in reverse: lowest values land at the bottom and the
+    // highest end up at the top, with bar values aligned to their correct labels.
     QStringList shownLabels;
-    for (int i = 0; i < cnt; ++i) {
+    for (int i = cnt - 1; i >= 0; --i) {
         *revSet    << revenue[i];
         *profitSet << profit[i];
         shownLabels << labels[i];
@@ -375,10 +378,7 @@ void ReportsTab::updateChart(const QStringList& labels,
     chart->setMargins(QMargins(0, 0, 0, 0));
 
     QBarCategoryAxis* axisY = new QBarCategoryAxis;
-    // Reverse for top-to-bottom display
-    QStringList reversed = shownLabels;
-    std::reverse(reversed.begin(), reversed.end());
-    axisY->append(reversed);
+    axisY->append(shownLabels);
     chart->addAxis(axisY, Qt::AlignLeft);
     series->attachAxis(axisY);
 
