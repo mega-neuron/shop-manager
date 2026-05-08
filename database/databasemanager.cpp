@@ -423,6 +423,41 @@ QList<SourceSummary> DatabaseManager::getSourceSummary(const QDate& from, const 
     return list;
 }
 
+QList<TypeSummary> DatabaseManager::getTypeSummary(const QDate& from, const QDate& to,
+                                                    const QString& category,
+                                                    const QString& source)
+{
+    QString sql =
+        "SELECT t.type, COUNT(*) AS cnt, "
+        "  COALESCE(SUM(t.quantity), 0) AS qty, "
+        "  COALESCE(SUM(t.total), 0) AS amount "
+        "FROM transactions t JOIN products p ON t.product_id = p.id "
+        "WHERE t.date BETWEEN :from AND :to ";
+    if (!category.isEmpty()) sql += "AND p.category = :cat ";
+    if (!source.isEmpty())   sql += "AND p.source = :src ";
+    sql += "GROUP BY t.type ORDER BY amount DESC";
+
+    QSqlQuery q;
+    q.prepare(sql);
+    q.bindValue(":from", from.toString(Qt::ISODate));
+    q.bindValue(":to",   to.toString(Qt::ISODate));
+    if (!category.isEmpty()) q.bindValue(":cat", category);
+    if (!source.isEmpty())   q.bindValue(":src", source);
+    q.exec();
+
+    QList<TypeSummary> list;
+    while (q.next()) {
+        TypeSummary s;
+        s.type        = q.value(0).toString();
+        s.txCount     = q.value(1).toInt();
+        s.totalQty    = q.value(2).toDouble();
+        s.totalAmount = q.value(3).toDouble();
+        s.avgPrice    = s.totalQty > 0 ? s.totalAmount / s.totalQty : 0.0;
+        list.append(s);
+    }
+    return list;
+}
+
 DatabaseManager::KpiData DatabaseManager::getKpi(const QDate& from, const QDate& to)
 {
     QSqlQuery q;

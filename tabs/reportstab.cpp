@@ -47,7 +47,7 @@ void ReportsTab::setupUi()
     row1->addWidget(m_toDate);
     row1->addWidget(new QLabel("Group by:"));
     m_groupByCombo = new QComboBox;
-    m_groupByCombo->addItems({"Product", "Category", "Source", "Daily"});
+    m_groupByCombo->addItems({"Product", "Category", "Source", "Type", "Daily"});
     row1->addWidget(m_groupByCombo);
     row1->addWidget(new QLabel("Category:"));
     m_categoryCombo = new QComboBox;
@@ -257,6 +257,56 @@ void ReportsTab::loadData()
         m_summaryLabel->setText(QString("Total Revenue: $%1  |  Total Profit: $%2")
             .arg(totRev, 0,'f',2).arg(totProfit, 0,'f',2));
         updateChart(labels, revenues, profits);
+
+    } else if (groupBy == "Type") {
+        auto data = db.getTypeSummary(from, to, cat, src);
+        static const QStringList hdrs = {"Transaction Type", "# Transactions", "Total Quantity", "Total Amount", "Avg Unit Price"};
+        m_table->setColumnCount(hdrs.size());
+        m_table->setHorizontalHeaderLabels(hdrs);
+        m_table->setRowCount(data.size());
+        m_table->setSortingEnabled(false);
+
+        QStringList labels; QList<double> amounts, zeros;
+        int    totalTx = 0;
+        double totalAmount = 0;
+
+        int row = 0;
+        for (const auto& s : data) {
+            QTableWidgetItem* typeItem = new QTableWidgetItem(s.type.toUpper());
+            QColor c;
+            if      (s.type == "sell")        c = QColor("#27ae60");
+            else if (s.type == "own-use")     c = QColor("#8e44ad");
+            else if (s.type == "special-buy") c = QColor("#e67e22");
+            else                              c = QColor("#e74c3c");
+            typeItem->setForeground(c);
+            m_table->setItem(row, 0, typeItem);
+
+            auto numItem = [&](int col, double v, const QString& fmt) {
+                QTableWidgetItem* it = new QTableWidgetItem(fmt.arg(v, 0, 'f', 2));
+                it->setData(Qt::UserRole, v);
+                it->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+                m_table->setItem(row, col, it);
+            };
+            QTableWidgetItem* cntItem = new QTableWidgetItem(QString::number(s.txCount));
+            cntItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+            m_table->setItem(row, 1, cntItem);
+            numItem(2, s.totalQty,    "%1");
+            numItem(3, s.totalAmount, "$%1");
+            numItem(4, s.avgPrice,    "$%1");
+
+            labels  << s.type;
+            amounts << s.totalAmount;
+            zeros   << 0.0;
+            totalTx     += s.txCount;
+            totalAmount += s.totalAmount;
+            ++row;
+        }
+        m_table->setSortingEnabled(true);
+        m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+        m_summaryLabel->setText(
+            QString("Total Transactions: %1  |  Total Amount: $%2")
+                .arg(totalTx).arg(totalAmount, 0,'f',2));
+        updateChart(labels, amounts, zeros);
 
     } else {  // Daily
         auto data = db.getDailySummary(from, to);
