@@ -187,10 +187,6 @@ Transaction ExcelImporter::parseRow(const QStringList& cols, bool& ok, QString& 
     QString typeStr = cols[2].toLower().trimmed();
     if (typeStr == "sell" || typeStr == "s" || typeStr == "sale")
         t.type = "sell";
-    else if (typeStr == "special-sell" || typeStr == "special_sell" || typeStr == "ss")
-        t.type = "special-sell";
-    else if (typeStr == "usage" || typeStr == "use" || typeStr == "u")
-        t.type = "usage";
     else if (typeStr == "buy" || typeStr == "b" || typeStr == "purchase" || typeStr == "in")
         t.type = "buy";
     else { errorMsg = "Unknown type: " + cols[2]; return t; }

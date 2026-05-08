@@ -288,6 +288,9 @@ CMAKE_TAPI:FILEPATH=CMAKE_TAPI-NOTFOUND
 // Studio IDE projects all commands are done without /nologo.
 CMAKE_VERBOSE_MAKEFILE:BOOL=FALSE
 
+//Force Qt6 even on low-spec Windows targets
+FORCE_QT6:BOOL=OFF
+
 //Additional directories where find(Qt6 ...) host Qt components
 // are searched
 QT_ADDITIONAL_HOST_PACKAGES_PREFIX_PATH:STRING=
@@ -309,6 +312,9 @@ QT_ENABLE_QML_DEBUG:BOOL=ON
 
 //No help, variable specified on the command line.
 QT_QMAKE_EXECUTABLE:FILEPATH=C:/Qt/6.11.0/mingw_64/bin/qmake.exe
+
+//The directory containing a CMake configuration file for Qt5.
+Qt5_DIR:PATH=Qt5_DIR-NOTFOUND
 
 //The directory containing a CMake configuration file for Qt6Charts.
 Qt6Charts_DIR:PATH=C:/Qt/6.11.0/mingw_64/lib/cmake/Qt6Charts
@@ -369,6 +375,9 @@ Vulkan_INCLUDE_DIR:PATH=Vulkan_INCLUDE_DIR-NOTFOUND
 
 //Path to a library.
 Vulkan_LIBRARY:FILEPATH=Vulkan_LIBRARY-NOTFOUND
+
+//Path to a program.
+WINDEPLOYQT:FILEPATH=C:/Qt/6.11.0/mingw_64/bin/windeployqt.exe
 
 //Path to a program.
 WINDEPLOYQT_EXECUTABLE:FILEPATH=C:/Qt/6.11.0/mingw_64/bin/windeployqt.exe

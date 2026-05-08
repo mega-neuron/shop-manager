@@ -261,8 +261,9 @@ QList<InventoryItem> DatabaseManager::getInventory(const QString& category)
 {
     QString sql =
         "SELECT p.id, p.name, p.category, p.source, p.unit_cost, p.sell_price, "
-        "  COALESCE(SUM(CASE WHEN t.type='buy' THEN t.quantity "
-        "                    WHEN t.type IN ('sell','special-sell','usage') THEN -t.quantity ELSE 0 END), 0) AS stock "
+        "  COALESCE(SUM(CASE WHEN t.type IN ('buy','special-buy') THEN t.quantity "
+        "                    WHEN t.type IN ('sell','own-use') THEN -t.quantity "
+        "                    ELSE 0 END), 0) AS stock "
         "FROM products p "
         "LEFT JOIN transactions t ON t.product_id = p.id ";
     if (!category.isEmpty()) sql += "WHERE p.category = :cat ";
@@ -296,9 +297,10 @@ QList<DailySummary> DatabaseManager::getDailySummary(const QDate& from, const QD
     QSqlQuery q;
     q.prepare(
         "SELECT t.date, "
-        "  COALESCE(SUM(CASE WHEN t.type IN ('sell','special-sell') THEN t.total ELSE 0 END), 0) AS revenue, "
-        "  COALESCE(SUM(CASE WHEN t.type='buy'  THEN t.total      ELSE 0 END), 0) AS purchases, "
-        "  COALESCE(SUM(CASE WHEN t.type IN ('sell','special-sell') THEN (t.price - p.unit_cost)*t.quantity ELSE 0 END), 0) AS profit "
+        "  COALESCE(SUM(CASE WHEN t.type = 'sell' THEN t.total ELSE 0 END), 0) AS revenue, "
+        "  COALESCE(SUM(CASE WHEN t.type IN ('buy','special-buy') THEN t.total ELSE 0 END), 0) AS purchases, "
+        "  COALESCE(SUM(CASE WHEN t.type = 'sell' THEN (t.price-p.unit_cost)*t.quantity ELSE 0 END), 0) AS profit, "
+        "  COALESCE(SUM(CASE WHEN t.type='own-use' THEN p.unit_cost*t.quantity ELSE 0 END), 0) AS own_use_cost "
         "FROM transactions t JOIN products p ON t.product_id = p.id "
         "WHERE t.date BETWEEN :from AND :to "
         "GROUP BY t.date ORDER BY t.date");
@@ -309,10 +311,11 @@ QList<DailySummary> DatabaseManager::getDailySummary(const QDate& from, const QD
     QList<DailySummary> list;
     while (q.next()) {
         DailySummary d;
-        d.date      = QDate::fromString(q.value(0).toString(), Qt::ISODate);
-        d.revenue   = q.value(1).toDouble();
-        d.purchases = q.value(2).toDouble();
-        d.profit    = q.value(3).toDouble();
+        d.date        = QDate::fromString(q.value(0).toString(), Qt::ISODate);
+        d.revenue     = q.value(1).toDouble();
+        d.purchases   = q.value(2).toDouble();
+        d.profit      = q.value(3).toDouble();
+        d.ownUseCost  = q.value(4).toDouble();
         list.append(d);
     }
     return list;
@@ -324,10 +327,11 @@ QList<ProductSummary> DatabaseManager::getProductSummary(const QDate& from, cons
 {
     QString sql =
         "SELECT p.name, p.category, p.source, "
-        "  COALESCE(SUM(CASE WHEN t.type IN ('sell','special-sell') THEN t.total ELSE 0 END), 0) AS revenue, "
-        "  COALESCE(SUM(CASE WHEN t.type IN ('sell','special-sell') THEN t.quantity ELSE 0 END), 0) AS qty_sold, "
-        "  COALESCE(SUM(CASE WHEN t.type IN ('sell','special-sell') THEN (t.price-p.unit_cost)*t.quantity ELSE 0 END), 0) AS profit, "
-        "  COALESCE(SUM(CASE WHEN t.type='buy'  THEN t.total ELSE 0 END), 0) AS purchases "
+        "  COALESCE(SUM(CASE WHEN t.type = 'sell' THEN t.total ELSE 0 END), 0) AS revenue, "
+        "  COALESCE(SUM(CASE WHEN t.type = 'sell' THEN t.quantity ELSE 0 END), 0) AS qty_sold, "
+        "  COALESCE(SUM(CASE WHEN t.type = 'sell' THEN (t.price-p.unit_cost)*t.quantity ELSE 0 END), 0) AS profit, "
+        "  COALESCE(SUM(CASE WHEN t.type IN ('buy','special-buy') THEN t.total ELSE 0 END), 0) AS purchases, "
+        "  COALESCE(SUM(CASE WHEN t.type='own-use' THEN p.unit_cost*t.quantity ELSE 0 END), 0) AS own_use_cost "
         "FROM products p "
         "LEFT JOIN transactions t ON t.product_id=p.id AND t.date BETWEEN :from AND :to ";
     if (!category.isEmpty()) sql += "WHERE p.category = :cat ";
@@ -346,13 +350,14 @@ QList<ProductSummary> DatabaseManager::getProductSummary(const QDate& from, cons
     QList<ProductSummary> list;
     while (q.next()) {
         ProductSummary s;
-        s.name      = q.value(0).toString();
-        s.category  = q.value(1).toString();
-        s.source    = q.value(2).toString();
-        s.revenue   = q.value(3).toDouble();
-        s.qtySold   = q.value(4).toDouble();
-        s.profit    = q.value(5).toDouble();
-        s.purchases = q.value(6).toDouble();
+        s.name        = q.value(0).toString();
+        s.category    = q.value(1).toString();
+        s.source      = q.value(2).toString();
+        s.revenue     = q.value(3).toDouble();
+        s.qtySold     = q.value(4).toDouble();
+        s.profit      = q.value(5).toDouble();
+        s.purchases   = q.value(6).toDouble();
+        s.ownUseCost  = q.value(7).toDouble();
         list.append(s);
     }
     return list;
@@ -363,9 +368,10 @@ QList<CategorySummary> DatabaseManager::getCategorySummary(const QDate& from, co
     QSqlQuery q;
     q.prepare(
         "SELECT p.category, "
-        "  COALESCE(SUM(CASE WHEN t.type IN ('sell','special-sell') THEN t.total ELSE 0 END), 0) AS revenue, "
-        "  COALESCE(SUM(CASE WHEN t.type='buy'  THEN t.total ELSE 0 END), 0) AS purchases, "
-        "  COALESCE(SUM(CASE WHEN t.type IN ('sell','special-sell') THEN (t.price-p.unit_cost)*t.quantity ELSE 0 END), 0) AS profit "
+        "  COALESCE(SUM(CASE WHEN t.type = 'sell' THEN t.total ELSE 0 END), 0) AS revenue, "
+        "  COALESCE(SUM(CASE WHEN t.type IN ('buy','special-buy') THEN t.total ELSE 0 END), 0) AS purchases, "
+        "  COALESCE(SUM(CASE WHEN t.type = 'sell' THEN (t.price-p.unit_cost)*t.quantity ELSE 0 END), 0) AS profit, "
+        "  COALESCE(SUM(CASE WHEN t.type='own-use' THEN p.unit_cost*t.quantity ELSE 0 END), 0) AS own_use_cost "
         "FROM products p "
         "LEFT JOIN transactions t ON t.product_id=p.id AND t.date BETWEEN :from AND :to "
         "WHERE p.category != '' "
@@ -377,10 +383,11 @@ QList<CategorySummary> DatabaseManager::getCategorySummary(const QDate& from, co
     QList<CategorySummary> list;
     while (q.next()) {
         CategorySummary s;
-        s.category  = q.value(0).toString();
-        s.revenue   = q.value(1).toDouble();
-        s.purchases = q.value(2).toDouble();
-        s.profit    = q.value(3).toDouble();
+        s.category    = q.value(0).toString();
+        s.revenue     = q.value(1).toDouble();
+        s.purchases   = q.value(2).toDouble();
+        s.profit      = q.value(3).toDouble();
+        s.ownUseCost  = q.value(4).toDouble();
         list.append(s);
     }
     return list;
@@ -391,9 +398,10 @@ QList<SourceSummary> DatabaseManager::getSourceSummary(const QDate& from, const 
     QSqlQuery q;
     q.prepare(
         "SELECT p.source, "
-        "  COALESCE(SUM(CASE WHEN t.type IN ('sell','special-sell') THEN t.total ELSE 0 END), 0) AS revenue, "
-        "  COALESCE(SUM(CASE WHEN t.type='buy'  THEN t.total ELSE 0 END), 0) AS purchases, "
-        "  COALESCE(SUM(CASE WHEN t.type IN ('sell','special-sell') THEN (t.price-p.unit_cost)*t.quantity ELSE 0 END), 0) AS profit "
+        "  COALESCE(SUM(CASE WHEN t.type = 'sell' THEN t.total ELSE 0 END), 0) AS revenue, "
+        "  COALESCE(SUM(CASE WHEN t.type IN ('buy','special-buy') THEN t.total ELSE 0 END), 0) AS purchases, "
+        "  COALESCE(SUM(CASE WHEN t.type = 'sell' THEN (t.price-p.unit_cost)*t.quantity ELSE 0 END), 0) AS profit, "
+        "  COALESCE(SUM(CASE WHEN t.type='own-use' THEN p.unit_cost*t.quantity ELSE 0 END), 0) AS own_use_cost "
         "FROM products p "
         "LEFT JOIN transactions t ON t.product_id=p.id AND t.date BETWEEN :from AND :to "
         "WHERE p.source != '' "
@@ -405,10 +413,11 @@ QList<SourceSummary> DatabaseManager::getSourceSummary(const QDate& from, const 
     QList<SourceSummary> list;
     while (q.next()) {
         SourceSummary s;
-        s.source    = q.value(0).toString();
-        s.revenue   = q.value(1).toDouble();
-        s.purchases = q.value(2).toDouble();
-        s.profit    = q.value(3).toDouble();
+        s.source      = q.value(0).toString();
+        s.revenue     = q.value(1).toDouble();
+        s.purchases   = q.value(2).toDouble();
+        s.profit      = q.value(3).toDouble();
+        s.ownUseCost  = q.value(4).toDouble();
         list.append(s);
     }
     return list;
@@ -419,9 +428,10 @@ DatabaseManager::KpiData DatabaseManager::getKpi(const QDate& from, const QDate&
     QSqlQuery q;
     q.prepare(
         "SELECT "
-        "  COALESCE(SUM(CASE WHEN t.type IN ('sell','special-sell') THEN t.total ELSE 0 END), 0) AS revenue, "
-        "  COALESCE(SUM(CASE WHEN t.type='buy'  THEN t.total ELSE 0 END), 0) AS purchases, "
-        "  COALESCE(SUM(CASE WHEN t.type IN ('sell','special-sell') THEN (t.price-p.unit_cost)*t.quantity ELSE 0 END), 0) AS profit, "
+        "  COALESCE(SUM(CASE WHEN t.type = 'sell' THEN t.total ELSE 0 END), 0) AS revenue, "
+        "  COALESCE(SUM(CASE WHEN t.type IN ('buy','special-buy') THEN t.total ELSE 0 END), 0) AS purchases, "
+        "  COALESCE(SUM(CASE WHEN t.type = 'sell' THEN (t.price-p.unit_cost)*t.quantity ELSE 0 END), 0) AS profit, "
+        "  COALESCE(SUM(CASE WHEN t.type='own-use' THEN p.unit_cost*t.quantity ELSE 0 END), 0) AS own_use_cost, "
         "  COUNT(*) AS tx_count "
         "FROM transactions t JOIN products p ON t.product_id=p.id "
         "WHERE t.date BETWEEN :from AND :to");
@@ -434,7 +444,8 @@ DatabaseManager::KpiData DatabaseManager::getKpi(const QDate& from, const QDate&
         kpi.totalRevenue = q.value(0).toDouble();
         kpi.totalCost    = q.value(1).toDouble();
         kpi.grossProfit  = q.value(2).toDouble();
-        kpi.txCount      = q.value(3).toInt();
+        kpi.ownUseCost   = q.value(3).toDouble();
+        kpi.txCount      = q.value(4).toInt();
         kpi.avgMargin    = kpi.totalRevenue > 0
                            ? (kpi.grossProfit / kpi.totalRevenue) * 100.0
                            : 0.0;

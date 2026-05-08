@@ -44,7 +44,7 @@ void TransactionsTab::setupUi()
     filterRow->addWidget(m_toDate);
     filterRow->addWidget(new QLabel("Type:"));
     m_typeCombo = new QComboBox;
-    m_typeCombo->addItems({"All", "sell", "special-sell", "usage", "buy"});
+    m_typeCombo->addItems({"All", "sell", "own-use", "buy", "special-buy"});
     filterRow->addWidget(m_typeCombo);
     filterRow->addWidget(new QLabel("Category:"));
     m_categoryCombo = new QComboBox;
@@ -161,8 +161,8 @@ void TransactionsTab::loadData()
         QTableWidgetItem* typeItem = new QTableWidgetItem(t.type.toUpper());
         QColor typeColor;
         if      (t.type == "sell")         typeColor = QColor("#27ae60");  // green
-        else if (t.type == "special-sell") typeColor = QColor("#8e44ad");  // purple
-        else if (t.type == "usage")        typeColor = QColor("#e67e22");  // orange
+        else if (t.type == "own-use")      typeColor = QColor("#8e44ad");  // purple
+        else if (t.type == "special-buy")  typeColor = QColor("#e67e22");  // orange
         else                               typeColor = QColor("#e74c3c");  // red (buy)
         typeItem->setForeground(typeColor);
         typeItem->setTextAlignment(Qt::AlignCenter);
@@ -179,8 +179,8 @@ void TransactionsTab::loadData()
         numItem(8, t.total,    "$%1");
         m_table->setItem(row, 9, new QTableWidgetItem(t.notes));
 
-        if (t.type == "sell" || t.type == "special-sell") totalRevenue += t.total;
-        else if (t.type == "buy")                         totalCost    += t.total;
+        if (t.type == "sell")                                    totalRevenue += t.total;
+        else if (t.type == "buy" || t.type == "special-buy")    totalCost    += t.total;
         ++row;
     }
 

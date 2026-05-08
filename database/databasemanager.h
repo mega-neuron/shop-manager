@@ -20,33 +20,46 @@ struct InventoryItem {
 
 struct DailySummary {
     QDate  date;
-    double revenue   = 0.0;
-    double purchases = 0.0;
-    double profit    = 0.0;   // (sellPrice - unitCost) * qtySold
+    double revenue    = 0.0;
+    double purchases  = 0.0;
+    double profit     = 0.0;   // (sellPrice - unitCost) * qtySold for sell+sell only
+    double ownUseCost = 0.0;   // unitCost * qty for own-use
 };
 
 struct ProductSummary {
     QString name;
     QString category;
     QString source;
-    double  revenue   = 0.0;
-    double  qtySold   = 0.0;
-    double  profit    = 0.0;
-    double  purchases = 0.0;
+    double  revenue    = 0.0;
+    double  qtySold    = 0.0;
+    double  profit     = 0.0;
+    double  purchases  = 0.0;
+    double  ownUseCost = 0.0;
 };
 
 struct CategorySummary {
     QString category;
-    double  revenue   = 0.0;
-    double  purchases = 0.0;
-    double  profit    = 0.0;
+    double  revenue    = 0.0;
+    double  purchases  = 0.0;
+    double  profit     = 0.0;
+    double  ownUseCost = 0.0;
 };
 
 struct SourceSummary {
     QString source;
-    double  revenue   = 0.0;
-    double  purchases = 0.0;
-    double  profit    = 0.0;
+    double  revenue    = 0.0;
+    double  purchases  = 0.0;
+    double  profit     = 0.0;
+    double  ownUseCost = 0.0;
+};
+
+struct TypeSummary {
+    QString type;
+    int     txCount    = 0;
+    double  totalQty   = 0.0;
+    double  amount     = 0.0;   // sum of transaction totals
+    double  profit     = 0.0;   // sell only: (price-unit_cost)*qty
+    double  ownUseCost = 0.0;   // own-use only: unit_cost*qty
 };
 
 class DatabaseManager : public QObject
@@ -84,12 +97,14 @@ public:
                                               const QString& source   = {});
     QList<CategorySummary> getCategorySummary(const QDate& from, const QDate& to);
     QList<SourceSummary>   getSourceSummary(const QDate& from, const QDate& to);
+    QList<TypeSummary>     getTypeSummary(const QDate& from, const QDate& to);
 
     // Totals for KPI cards
     struct KpiData {
         double totalRevenue  = 0.0;
         double totalCost     = 0.0;   // sum of buy transactions
-        double grossProfit   = 0.0;   // (sell_price - unit_cost) * qty_sold
+        double grossProfit   = 0.0;   // (sell_price - unit_cost) * qty for sell+sell only
+        double ownUseCost    = 0.0;   // unit_cost * qty for own-use
         int    txCount       = 0;
         double avgMargin     = 0.0;   // grossProfit / totalRevenue * 100
     };

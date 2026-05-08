@@ -21,7 +21,7 @@ void AddTransactionDialog::setupUi()
     form->setSpacing(10);
 
     m_typeCombo = new QComboBox;
-    m_typeCombo->addItems({"sell", "special-sell", "usage", "buy"});
+    m_typeCombo->addItems({"sell", "own-use", "buy", "special-buy"});
     form->addRow("Type", m_typeCombo);
 
     m_date = new QDateEdit(QDate::currentDate());
@@ -121,8 +121,8 @@ void AddTransactionDialog::onTypeChanged()
     int id      = m_productIds[name];
     QString typ = m_typeCombo->currentText();
 
-    // Pre-fill price: buy → unit cost, usage → unit cost, sell types → sell price
-    double defaultPrice = (typ == "buy" || typ == "usage")
+    // Pre-fill price based on type
+    double defaultPrice = (typ == "buy" || typ == "special-buy" || typ == "own-use")
                           ? m_productCost[id]
                           : m_productSellPrice[id];
     m_price->setValue(defaultPrice);

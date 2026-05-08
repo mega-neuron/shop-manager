@@ -145,7 +145,7 @@ void ReportsTab::loadData()
     if (groupBy == "Product") {
         auto data = db.getProductSummary(from, to, cat, src);
         static const QStringList hdrs =
-            {"Product", "Category", "Source", "Revenue", "Qty Sold", "Gross Profit", "Margin%", "Purchases"};
+            {"Product", "Category", "Source", "Revenue", "Qty Sold", "Gross Profit", "Margin%", "Purchases", "Own Use Cost"};
         m_table->setColumnCount(hdrs.size());
         m_table->setHorizontalHeaderLabels(hdrs);
         m_table->setRowCount(data.size());
@@ -173,6 +173,7 @@ void ReportsTab::loadData()
             mitem(5, s.profit);
             mitem(6, margin,      "%1%");
             mitem(7, s.purchases);
+            mitem(8, s.ownUseCost);
 
             if (s.profit < 0) {
                 for (int c = 0; c < hdrs.size(); ++c)
@@ -195,7 +196,7 @@ void ReportsTab::loadData()
 
     } else if (groupBy == "Category") {
         auto data = db.getCategorySummary(from, to);
-        static const QStringList hdrs = {"Category", "Revenue", "Purchases", "Gross Profit", "Margin%"};
+        static const QStringList hdrs = {"Category", "Revenue", "Purchases", "Gross Profit", "Margin%", "Own Use Cost"};
         m_table->setColumnCount(hdrs.size());
         m_table->setHorizontalHeaderLabels(hdrs);
         m_table->setRowCount(data.size());
@@ -214,7 +215,7 @@ void ReportsTab::loadData()
                 m_table->setItem(row, col, it);
             };
             mitem(1, s.revenue); mitem(2, s.purchases); mitem(3, s.profit);
-            mitem(4, margin, "%1%");
+            mitem(4, margin, "%1%"); mitem(5, s.ownUseCost);
             labels << s.category; revenues << s.revenue; profits << s.profit;
             totRev += s.revenue; totProfit += s.profit;
             ++row;
@@ -227,7 +228,7 @@ void ReportsTab::loadData()
 
     } else if (groupBy == "Source") {
         auto data = db.getSourceSummary(from, to);
-        static const QStringList hdrs = {"Source / Supplier", "Revenue", "Purchases", "Gross Profit", "Margin%"};
+        static const QStringList hdrs = {"Source / Supplier", "Revenue", "Purchases", "Gross Profit", "Margin%", "Own Use Cost"};
         m_table->setColumnCount(hdrs.size());
         m_table->setHorizontalHeaderLabels(hdrs);
         m_table->setRowCount(data.size());
@@ -246,7 +247,7 @@ void ReportsTab::loadData()
                 m_table->setItem(row, col, it);
             };
             mitem(1, s.revenue); mitem(2, s.purchases); mitem(3, s.profit);
-            mitem(4, margin, "%1%");
+            mitem(4, margin, "%1%"); mitem(5, s.ownUseCost);
             labels << s.source; revenues << s.revenue; profits << s.profit;
             totRev += s.revenue; totProfit += s.profit;
             ++row;

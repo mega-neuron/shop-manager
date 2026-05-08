@@ -124,6 +124,7 @@ void DashboardTab::setupUi()
     kpiRow->addWidget(makeKpiCard("Purchases",    m_lblCost,     "#FF9800"));
     kpiRow->addWidget(makeKpiCard("Gross Profit", m_lblProfit,   "#4CAF50"));
     kpiRow->addWidget(makeKpiCard("Margin %",     m_lblMargin,   "#9C27B0"));
+    kpiRow->addWidget(makeKpiCard("Own Use Cost", m_lblOwnUse,   "#8e44ad"));
     kpiRow->addWidget(makeKpiCard("Transactions", m_lblTxCount,  "#607D8B"));
     kpiRow->addStretch();
     main->addLayout(kpiRow);
@@ -178,6 +179,7 @@ void DashboardTab::refresh()
     m_lblCost->setText(fmtMoney(kpi.totalCost));
     m_lblProfit->setText(fmtMoney(kpi.grossProfit));
     m_lblMargin->setText(QString("%1%").arg(kpi.avgMargin, 0, 'f', 1));
+    m_lblOwnUse->setText(fmtMoney(kpi.ownUseCost));
     m_lblTxCount->setText(QString::number(kpi.txCount));
 
     refreshTrend();

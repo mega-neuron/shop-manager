@@ -17,7 +17,8 @@
 					[
 						0,
 						1,
-						2
+						2,
+						3
 					]
 				}
 			],
@@ -34,7 +35,8 @@
 					[
 						0,
 						1,
-						2
+						2,
+						3
 					]
 				}
 			],
@@ -43,7 +45,7 @@
 				{
 					"directoryIndex" : 0,
 					"id" : "ShopManager::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-ShopManager-Debug-242870eb130d7d3b7fde.json",
+					"jsonFile" : "target-ShopManager-Debug-aa3c5eb5c20c4420f54a.json",
 					"name" : "ShopManager",
 					"projectIndex" : 0
 				},
@@ -59,6 +61,13 @@
 					"id" : "ShopManager_autogen_timestamp_deps::@6890427a1f51a3e7e1df",
 					"jsonFile" : "target-ShopManager_autogen_timestamp_deps-Debug-e5e637480f657d10793c.json",
 					"name" : "ShopManager_autogen_timestamp_deps",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "deploy::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-deploy-Debug-7bbd9b77d8f3983a5a1b.json",
+					"name" : "deploy",
 					"projectIndex" : 0
 				}
 			]

@@ -22,6 +22,7 @@
 			"_qt_internal_find_qt_dependencies",
 			"add_compile_definitions",
 			"project",
+			"target_compile_definitions",
 			"target_include_directories"
 		],
 		"files" : 
@@ -30,7 +31,6 @@
 			"C:/Qt/6.11.0/mingw_64/lib/cmake/Qt6Charts/Qt6ChartsTargets.cmake",
 			"C:/Qt/6.11.0/mingw_64/lib/cmake/Qt6Charts/Qt6ChartsConfig.cmake",
 			"build/debug/.qtcreator/cmake-helper/maintenance_tool_provider.cmake",
-			"C:/Qt/6.11.0/mingw_64/lib/cmake/Qt6/Qt6Config.cmake",
 			"C:/Qt/6.11.0/mingw_64/lib/cmake/Qt6Widgets/Qt6WidgetsTargets.cmake",
 			"C:/Qt/6.11.0/mingw_64/lib/cmake/Qt6Widgets/Qt6WidgetsConfig.cmake",
 			"C:/Qt/6.11.0/mingw_64/lib/cmake/Qt6Core/Qt6CoreTargets.cmake",
@@ -53,240 +53,212 @@
 			{
 				"command" : 0,
 				"file" : 0,
-				"line" : 60,
+				"line" : 70,
 				"parent" : 0
 			},
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 62,
+				"line" : 72,
 				"parent" : 0
 			},
 			{
 				"command" : 4,
 				"file" : 0,
-				"line" : 11,
+				"line" : 25,
 				"parent" : 0
 			},
 			{
 				"command" : 4,
 				"file" : 3,
-				"line" : 252,
+				"line" : 234,
 				"parent" : 3
 			},
 			{
-				"file" : 4,
+				"file" : 2,
 				"parent" : 4
 			},
 			{
-				"command" : 4,
-				"file" : 4,
-				"line" : 246,
+				"command" : 3,
+				"file" : 2,
+				"line" : 55,
 				"parent" : 5
 			},
 			{
-				"command" : 4,
-				"file" : 3,
-				"line" : 252,
+				"file" : 1,
 				"parent" : 6
 			},
 			{
-				"file" : 2,
+				"command" : 2,
+				"file" : 1,
+				"line" : 61,
 				"parent" : 7
 			},
 			{
-				"command" : 3,
-				"file" : 2,
-				"line" : 55,
-				"parent" : 8
+				"command" : 4,
+				"file" : 3,
+				"line" : 234,
+				"parent" : 3
 			},
 			{
-				"file" : 1,
+				"file" : 5,
 				"parent" : 9
 			},
 			{
-				"command" : 2,
-				"file" : 1,
-				"line" : 61,
+				"command" : 3,
+				"file" : 5,
+				"line" : 55,
 				"parent" : 10
 			},
 			{
-				"command" : 4,
 				"file" : 4,
-				"line" : 246,
-				"parent" : 5
+				"parent" : 11
 			},
 			{
-				"command" : 4,
-				"file" : 3,
-				"line" : 252,
+				"command" : 2,
+				"file" : 4,
+				"line" : 61,
 				"parent" : 12
 			},
 			{
-				"file" : 6,
-				"parent" : 13
+				"command" : 4,
+				"file" : 3,
+				"line" : 234,
+				"parent" : 3
 			},
 			{
-				"command" : 3,
-				"file" : 6,
-				"line" : 55,
+				"file" : 7,
 				"parent" : 14
 			},
 			{
-				"file" : 5,
+				"command" : 3,
+				"file" : 7,
+				"line" : 57,
 				"parent" : 15
 			},
 			{
-				"command" : 2,
-				"file" : 5,
-				"line" : 61,
+				"file" : 6,
 				"parent" : 16
 			},
 			{
-				"command" : 4,
-				"file" : 4,
-				"line" : 246,
-				"parent" : 5
+				"command" : 2,
+				"file" : 6,
+				"line" : 61,
+				"parent" : 17
 			},
 			{
-				"command" : 4,
-				"file" : 3,
-				"line" : 252,
-				"parent" : 18
+				"command" : 3,
+				"file" : 7,
+				"line" : 42,
+				"parent" : 15
 			},
 			{
-				"file" : 8,
+				"file" : 12,
 				"parent" : 19
 			},
 			{
-				"command" : 3,
-				"file" : 8,
-				"line" : 57,
+				"command" : 6,
+				"file" : 12,
+				"line" : 51,
 				"parent" : 20
 			},
 			{
-				"file" : 7,
+				"command" : 5,
+				"file" : 11,
+				"line" : 142,
 				"parent" : 21
 			},
 			{
-				"command" : 2,
-				"file" : 7,
-				"line" : 61,
+				"command" : 4,
+				"file" : 10,
+				"line" : 76,
 				"parent" : 22
 			},
 			{
-				"command" : 3,
-				"file" : 8,
-				"line" : 42,
-				"parent" : 20
+				"command" : 4,
+				"file" : 3,
+				"line" : 252,
+				"parent" : 23
 			},
 			{
-				"file" : 13,
+				"file" : 9,
 				"parent" : 24
 			},
 			{
-				"command" : 6,
-				"file" : 13,
-				"line" : 51,
+				"command" : 3,
+				"file" : 9,
+				"line" : 55,
 				"parent" : 25
 			},
 			{
-				"command" : 5,
-				"file" : 12,
-				"line" : 142,
+				"file" : 8,
 				"parent" : 26
 			},
 			{
-				"command" : 4,
-				"file" : 11,
-				"line" : 76,
+				"command" : 2,
+				"file" : 8,
+				"line" : 61,
 				"parent" : 27
 			},
 			{
-				"command" : 4,
-				"file" : 3,
-				"line" : 252,
-				"parent" : 28
-			},
-			{
-				"file" : 10,
-				"parent" : 29
+				"command" : 2,
+				"file" : 8,
+				"line" : 87,
+				"parent" : 27
 			},
 			{
 				"command" : 3,
-				"file" : 10,
-				"line" : 55,
+				"file" : 5,
+				"line" : 40,
+				"parent" : 10
+			},
+			{
+				"file" : 15,
 				"parent" : 30
 			},
 			{
-				"file" : 9,
+				"command" : 6,
+				"file" : 15,
+				"line" : 50,
 				"parent" : 31
 			},
 			{
-				"command" : 2,
-				"file" : 9,
-				"line" : 61,
-				"parent" : 32
-			},
-			{
-				"command" : 2,
-				"file" : 9,
-				"line" : 87,
-				"parent" : 32
-			},
-			{
-				"command" : 3,
-				"file" : 6,
-				"line" : 40,
-				"parent" : 14
-			},
-			{
-				"file" : 16,
-				"parent" : 35
-			},
-			{
-				"command" : 6,
-				"file" : 16,
-				"line" : 50,
-				"parent" : 36
-			},
-			{
 				"command" : 5,
-				"file" : 12,
+				"file" : 11,
 				"line" : 142,
-				"parent" : 37
+				"parent" : 32
 			},
 			{
 				"command" : 4,
-				"file" : 11,
+				"file" : 10,
 				"line" : 76,
-				"parent" : 38
+				"parent" : 33
 			},
 			{
 				"command" : 4,
 				"file" : 3,
 				"line" : 252,
-				"parent" : 39
+				"parent" : 34
 			},
 			{
-				"file" : 15,
-				"parent" : 40
+				"file" : 14,
+				"parent" : 35
 			},
 			{
 				"command" : 3,
-				"file" : 15,
+				"file" : 14,
 				"line" : 55,
-				"parent" : 41
+				"parent" : 36
 			},
 			{
-				"file" : 14,
-				"parent" : 42
+				"file" : 13,
+				"parent" : 37
 			},
 			{
 				"command" : 2,
-				"file" : 14,
+				"file" : 13,
 				"line" : 61,
-				"parent" : 43
+				"parent" : 38
 			},
 			{
 				"command" : 8,
@@ -295,19 +267,25 @@
 				"parent" : 0
 			},
 			{
-				"file" : 17,
-				"parent" : 45
+				"file" : 16,
+				"parent" : 40
 			},
 			{
 				"command" : 7,
-				"file" : 17,
+				"file" : 16,
 				"line" : 81,
-				"parent" : 46
+				"parent" : 41
 			},
 			{
 				"command" : 9,
 				"file" : 0,
-				"line" : 73,
+				"line" : 91,
+				"parent" : 0
+			},
+			{
+				"command" : 10,
+				"file" : 0,
+				"line" : 83,
 				"parent" : 0
 			}
 		]
@@ -352,7 +330,7 @@
 					"define" : "QT_OPENGL_LIB"
 				},
 				{
-					"backtrace" : 47,
+					"backtrace" : 42,
 					"define" : "QT_QML_DEBUG"
 				},
 				{
@@ -376,12 +354,20 @@
 					"define" : "WIN64"
 				},
 				{
+					"backtrace" : 43,
+					"define" : "WINVER=0x0A00"
+				},
+				{
 					"backtrace" : 2,
 					"define" : "_ENABLE_EXTENDED_ALIGNED_STORAGE"
 				},
 				{
 					"backtrace" : 2,
 					"define" : "_UNICODE"
+				},
+				{
+					"backtrace" : 43,
+					"define" : "_WIN32_WINNT=0x0A00"
 				},
 				{
 					"backtrace" : 2,
@@ -395,7 +381,7 @@
 					"path" : "D:/Work/others/financial-report/build/debug/ShopManager_autogen/include"
 				},
 				{
-					"backtrace" : 48,
+					"backtrace" : 44,
 					"path" : "D:/Work/others/financial-report"
 				},
 				{
@@ -505,7 +491,7 @@
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 11,
+				"backtrace" : 8,
 				"fragment" : "C:\\Qt\\6.11.0\\mingw_64\\lib\\libQt6OpenGLWidgets.a",
 				"role" : "libraries"
 			},
@@ -515,12 +501,12 @@
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 11,
+				"backtrace" : 8,
 				"fragment" : "C:\\Qt\\6.11.0\\mingw_64\\lib\\libQt6OpenGL.a",
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 17,
+				"backtrace" : 13,
 				"fragment" : "C:\\Qt\\6.11.0\\mingw_64\\lib\\libQt6Gui.a",
 				"role" : "libraries"
 			},
@@ -530,52 +516,52 @@
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 23,
+				"backtrace" : 18,
 				"fragment" : "-lmpr",
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 23,
+				"backtrace" : 18,
 				"fragment" : "-luserenv",
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 33,
+				"backtrace" : 28,
 				"fragment" : "-lmingw32",
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 33,
+				"backtrace" : 28,
 				"fragment" : "C:\\Qt\\6.11.0\\mingw_64\\lib\\libQt6EntryPoint.a",
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 34,
+				"backtrace" : 29,
 				"fragment" : "-lshell32",
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 44,
+				"backtrace" : 39,
 				"fragment" : "-ld3d11",
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 44,
+				"backtrace" : 39,
 				"fragment" : "-ldxgi",
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 44,
+				"backtrace" : 39,
 				"fragment" : "-ldxguid",
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 44,
+				"backtrace" : 39,
 				"fragment" : "-ld3d12",
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 11,
+				"backtrace" : 8,
 				"fragment" : "-luser32",
 				"role" : "libraries"
 			},

@@ -29,6 +29,7 @@ private:
     QLabel* m_lblCost;
     QLabel* m_lblProfit;
     QLabel* m_lblMargin;
+    QLabel* m_lblOwnUse;
     QLabel* m_lblTxCount;
 
     // Charts

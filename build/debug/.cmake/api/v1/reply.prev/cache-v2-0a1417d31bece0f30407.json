@@ -1518,6 +1518,18 @@
 			"value" : "FALSE"
 		},
 		{
+			"name" : "FORCE_QT6",
+			"properties" : 
+			[
+				{
+					"name" : "HELPSTRING",
+					"value" : "Force Qt6 even on low-spec Windows targets"
+				}
+			],
+			"type" : "BOOL",
+			"value" : "OFF"
+		},
+		{
 			"name" : "HAVE_STDATOMIC",
 			"properties" : 
 			[
@@ -6750,6 +6762,18 @@
 			"value" : "C:/Qt/6.11.0/mingw_64/bin/qmake.exe"
 		},
 		{
+			"name" : "Qt5_DIR",
+			"properties" : 
+			[
+				{
+					"name" : "HELPSTRING",
+					"value" : "The directory containing a CMake configuration file for Qt5."
+				}
+			],
+			"type" : "PATH",
+			"value" : "Qt5_DIR-NOTFOUND"
+		},
+		{
 			"name" : "Qt6Charts_DIR",
 			"properties" : 
 			[
@@ -7004,6 +7028,18 @@
 			],
 			"type" : "FILEPATH",
 			"value" : "Vulkan_LIBRARY-NOTFOUND"
+		},
+		{
+			"name" : "WINDEPLOYQT",
+			"properties" : 
+			[
+				{
+					"name" : "HELPSTRING",
+					"value" : "Path to a program."
+				}
+			],
+			"type" : "FILEPATH",
+			"value" : "C:/Qt/6.11.0/mingw_64/bin/windeployqt.exe"
 		},
 		{
 			"name" : "WINDEPLOYQT_EXECUTABLE",
