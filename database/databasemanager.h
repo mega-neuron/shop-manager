@@ -53,15 +53,6 @@ struct SourceSummary {
     double  ownUseCost = 0.0;
 };
 
-struct TypeSummary {
-    QString type;
-    int     txCount    = 0;
-    double  totalQty   = 0.0;
-    double  amount     = 0.0;   // sum of transaction totals
-    double  profit     = 0.0;   // sell only: (price-unit_cost)*qty
-    double  ownUseCost = 0.0;   // own-use only: unit_cost*qty
-};
-
 class DatabaseManager : public QObject
 {
     Q_OBJECT
@@ -97,7 +88,6 @@ public:
                                               const QString& source   = {});
     QList<CategorySummary> getCategorySummary(const QDate& from, const QDate& to);
     QList<SourceSummary>   getSourceSummary(const QDate& from, const QDate& to);
-    QList<TypeSummary>     getTypeSummary(const QDate& from, const QDate& to);
 
     // Totals for KPI cards
     struct KpiData {
