@@ -1,3 +1,0 @@
-# Hashes of file build rules.
-f749ec061c06afba5354ffeeeb4c7235 CMakeFiles/ShopManager_autogen
-2471772c117a5c917319fb41977fda89 ShopManager_autogen/timestamp

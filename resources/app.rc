@@ -1,0 +1,2 @@
+// Embeds the app icon into the .exe so Windows Explorer / taskbar pick it up.
+IDI_ICON1 ICON "icon.ico"

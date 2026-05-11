@@ -91,13 +91,32 @@ date,product,type,quantity,unit_price,notes
 
 ---
 
-## Data Storage
+## Folder Structure
 
-The database is stored automatically at:
+After building and running `cmake --build . --target deploy`, the layout is:
 
-- **Windows:** `C:\Users\<you>\AppData\Roaming\ShopManager\ShopManager\shopmanager.db`
+```
+ShopManager/
+├── ShopManager.exe          ← the user double-clicks this
+├── data/
+│   └── shopmanager.db       ← your data, easy to back up
+└── dll/                     ← all Qt DLLs hidden in here
+    ├── ShopManager-app.exe  ← real Qt app, launcher spawns this
+    ├── Qt6Core.dll
+    ├── Qt6Widgets.dll
+    ├── platforms/
+    └── sqldrivers/
+```
 
-It is a standard SQLite database file — you can open it with [DB Browser for SQLite](https://sqlitebrowser.org/) for direct inspection or backup.
+`ShopManager.exe` is a tiny launcher (~10 KB, no Qt dependency) that immediately launches `dll/ShopManager-app.exe`. The user sees only one icon at the top level and one clean folder for backup data.
+
+This makes the app **fully portable** — copy the entire `ShopManager/` folder to a USB stick or any other Windows PC. No installation required.
+
+The database is a standard SQLite file — you can open it with [DB Browser for SQLite](https://sqlitebrowser.org/) for direct inspection, or just copy `data/shopmanager.db` to back it up.
+
+### Migrating from older versions
+
+If you used an older build that stored the database under `C:\Users\<you>\AppData\Roaming\ShopManager\ShopManager\`, simply move that `shopmanager.db` file into a new `data/` folder next to `ShopManager.exe`.
 
 ---
 

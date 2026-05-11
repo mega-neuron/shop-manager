@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(ShopManager VERSION 1.0 LANGUAGES CXX)
+project(ShopManager VERSION 1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -69,48 +69,77 @@ set(HEADERS
     excel/excelimporter.h
 )
 
-add_executable(ShopManager ${SOURCES} ${HEADERS})
+# ── Real Qt application ─────────────────────────────────────────────────────
+# Built as ShopManager-app.exe and placed in dll/. The launcher (below) is
+# what the user actually double-clicks; this exe is hidden in dll/ along with
+# all the Qt DLLs.
+add_executable(ShopManagerApp
+    ${SOURCES} ${HEADERS}
+    resources/app.qrc
+    $<$<BOOL:${WIN32}>:resources/app.rc>
+)
 
-target_link_libraries(ShopManager PRIVATE
+set_target_properties(ShopManagerApp PROPERTIES
+    OUTPUT_NAME              "ShopManager-app"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/dll"
+)
+
+target_link_libraries(ShopManagerApp PRIVATE
     ${QT}::Core
     ${QT}::Widgets
     ${QT}::Sql
     ${QT}::Charts
 )
-
 if(USE_QXLSX)
-    target_link_libraries(ShopManager PRIVATE QXlsx::QXlsx)
+    target_link_libraries(ShopManagerApp PRIVATE QXlsx::QXlsx)
 endif()
 
-target_include_directories(ShopManager PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(ShopManagerApp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+# ── Tiny launcher ───────────────────────────────────────────────────────────
+# Pure Win32 C, no Qt, no C++ runtime. Spawns dll/ShopManager-app.exe.
+# This is the "ShopManager.exe" the user sees at the top level.
+add_executable(ShopManager
+    launcher.c
+    $<$<BOOL:${WIN32}>:resources/app.rc>
+)
+set_target_properties(ShopManager PROPERTIES OUTPUT_NAME "ShopManager")
+target_link_libraries(ShopManager PRIVATE user32)
+add_dependencies(ShopManager ShopManagerApp)
 
 if(WIN32)
-    set_target_properties(ShopManager PROPERTIES WIN32_EXECUTABLE TRUE)
+    set_target_properties(ShopManagerApp PROPERTIES WIN32_EXECUTABLE TRUE)
+    set_target_properties(ShopManager    PROPERTIES WIN32_EXECUTABLE TRUE)
 
-    # Target Windows 7 SP1+ (0x0601) for maximum compatibility.
-    # Qt5 supports this; Qt6 needs at least 0x0A00 (Win10).
-    if(QT STREQUAL "Qt6")
-        target_compile_definitions(ShopManager PRIVATE WINVER=0x0A00 _WIN32_WINNT=0x0A00)
-    else()
-        target_compile_definitions(ShopManager PRIVATE WINVER=0x0601 _WIN32_WINNT=0x0601)
+    # Statically link the launcher's MinGW runtime so it has zero DLL deps.
+    if(MINGW)
+        target_link_options(ShopManager PRIVATE -static -static-libgcc)
     endif()
 
-    # Deploy helper: run after build to bundle all required Qt DLLs
+    # Target Windows version macros for the Qt app
+    if(QT STREQUAL "Qt6")
+        target_compile_definitions(ShopManagerApp PRIVATE WINVER=0x0A00 _WIN32_WINNT=0x0A00)
+    else()
+        target_compile_definitions(ShopManagerApp PRIVATE WINVER=0x0601 _WIN32_WINNT=0x0601)
+    endif()
+
+    # Deploy helper: run windeployqt on the inner app, populating dll/
+    # with all required Qt DLLs and plugins.
     # Usage: cmake --build . --target deploy
     find_program(WINDEPLOYQT windeployqt HINTS
         "$ENV{QTDIR}/bin"
         "C:/Qt/5.15.2/msvc2019_64/bin"
         "C:/Qt/6.*/msvc2019_64/bin"
+        "C:/Qt/6.*/mingw_64/bin"
     )
     if(WINDEPLOYQT)
         add_custom_target(deploy
             COMMAND ${WINDEPLOYQT}
                 --release
                 --no-translations
-                $<TARGET_FILE:ShopManager>
-            DEPENDS ShopManager
-            COMMENT "Deploying Qt dependencies..."
+                $<TARGET_FILE:ShopManagerApp>
+            DEPENDS ShopManagerApp ShopManager
+            COMMENT "Deploying Qt dependencies into dll/..."
         )
     endif()
 endif()
-

@@ -2,8 +2,9 @@
 #include <QSqlQuery>
 #include <QSqlError>
 #include <QVariant>
-#include <QStandardPaths>
+#include <QCoreApplication>
 #include <QDir>
+#include <QFileInfo>
 #include <QDebug>
 
 DatabaseManager& DatabaseManager::instance()
@@ -16,9 +17,24 @@ DatabaseManager::DatabaseManager(QObject* parent) : QObject(parent) {}
 
 bool DatabaseManager::initDatabase()
 {
-    QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    // Locate the data folder. The app exe lives in <root>/dll/ShopManager-app.exe,
+    // so the data folder is one level up: <root>/data/.
+    // If that doesn't apply (e.g. running from build dir without the launcher
+    // layout), fall back to <exe-dir>/data/.
+    QString exeDir = QCoreApplication::applicationDirPath();
+    QString parentData = QDir::cleanPath(exeDir + "/../data");
+    QString siblingData = exeDir + "/data";
+
+    QString dir;
+    if (QFileInfo::exists(parentData) || QFileInfo(exeDir).fileName() == "dll")
+        dir = parentData;
+    else
+        dir = siblingData;
+
     QDir().mkpath(dir);
     QString path = dir + "/shopmanager.db";
+
+    qInfo() << "Database location:" << path;
 
     m_db = QSqlDatabase::addDatabase("QSQLITE");
     m_db.setDatabaseName(path);
