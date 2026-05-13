@@ -16,7 +16,7 @@
 
 static const QStringList HEADERS = {
     "ID", "Date", "Product", "Category", "Source",
-    "Type", "Qty", "Unit Price", "Total", "Notes"
+    "Type", "Qty", "Unit Price", "Total", "Currency Rate", "Notes"
 };
 
 TransactionsTab::TransactionsTab(QWidget* parent) : QWidget(parent)
@@ -183,7 +183,9 @@ void TransactionsTab::loadData()
         numItem(6, fmtNum(t.quantity),   t.quantity);
         numItem(7, fmtMoney(t.price),    t.price);
         numItem(8, fmtMoney(t.total),    t.total);
-        m_table->setItem(row, 9, new QTableWidgetItem(t.notes));
+        if (t.currencyRate > 0) numItem(9, fmtNum(t.currencyRate), t.currencyRate);
+        else                    m_table->setItem(row, 9, new QTableWidgetItem(QString()));
+        m_table->setItem(row, 10, new QTableWidgetItem(t.notes));
 
         if (t.type == "sell")                                    totalRevenue += t.total;
         else if (t.type == "buy" || t.type == "special-buy")    totalCost    += t.total;

@@ -22,6 +22,7 @@ private:
     QComboBox*    m_productCombo;
     CleanSpinBox* m_quantity;
     CleanSpinBox* m_price;
+    CleanSpinBox* m_currencyRate;
     QLineEdit*    m_notes;
     QLabel*       m_totalLabel;
     QLabel*       m_stockLabel;

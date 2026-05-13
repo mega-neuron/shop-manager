@@ -71,19 +71,29 @@ bool DatabaseManager::createTables()
 
     ok = q.exec(R"(
         CREATE TABLE IF NOT EXISTS transactions (
-            id         INTEGER PRIMARY KEY AUTOINCREMENT,
-            date       TEXT    NOT NULL,
-            product_id INTEGER NOT NULL,
-            type       TEXT    NOT NULL,
-            quantity   REAL    NOT NULL,
-            price      REAL    NOT NULL,
-            total      REAL    NOT NULL,
-            notes      TEXT    NOT NULL DEFAULT '',
-            created_at TEXT    NOT NULL DEFAULT (datetime('now','localtime')),
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            date          TEXT    NOT NULL,
+            product_id    INTEGER NOT NULL,
+            type          TEXT    NOT NULL,
+            quantity      REAL    NOT NULL,
+            price         REAL    NOT NULL,
+            total         REAL    NOT NULL,
+            currency_rate REAL    NOT NULL DEFAULT 0.0,
+            notes         TEXT    NOT NULL DEFAULT '',
+            created_at    TEXT    NOT NULL DEFAULT (datetime('now','localtime')),
             FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE CASCADE
         )
     )");
     if (!ok) { qCritical() << "Create transactions failed:" << q.lastError().text(); return false; }
+
+    // Migration for older databases that don't yet have currency_rate.
+    QSqlQuery info("PRAGMA table_info(transactions)");
+    bool hasCurrencyRate = false;
+    while (info.next()) {
+        if (info.value(1).toString() == "currency_rate") { hasCurrencyRate = true; break; }
+    }
+    if (!hasCurrencyRate)
+        q.exec("ALTER TABLE transactions ADD COLUMN currency_rate REAL NOT NULL DEFAULT 0.0");
 
     q.exec("CREATE INDEX IF NOT EXISTS idx_tx_date    ON transactions(date)");
     q.exec("CREATE INDEX IF NOT EXISTS idx_tx_product ON transactions(product_id)");
@@ -202,14 +212,15 @@ QStringList DatabaseManager::getSources()
 bool DatabaseManager::addTransaction(const Transaction& t)
 {
     QSqlQuery q;
-    q.prepare("INSERT INTO transactions (date, product_id, type, quantity, price, total, notes) "
-              "VALUES (:date, :pid, :type, :qty, :price, :total, :notes)");
+    q.prepare("INSERT INTO transactions (date, product_id, type, quantity, price, total, currency_rate, notes) "
+              "VALUES (:date, :pid, :type, :qty, :price, :total, :rate, :notes)");
     q.bindValue(":date",  t.date.toString(Qt::ISODate));
     q.bindValue(":pid",   t.productId);
     q.bindValue(":type",  t.type);
     q.bindValue(":qty",   t.quantity);
     q.bindValue(":price", t.price);
     q.bindValue(":total", t.total);
+    q.bindValue(":rate",  t.currencyRate);
     q.bindValue(":notes", t.notes);
     if (!q.exec()) { qWarning() << q.lastError().text(); return false; }
     return true;
@@ -231,7 +242,7 @@ QList<Transaction> DatabaseManager::getTransactions(const QDate& from, const QDa
 {
     QString sql =
         "SELECT t.id, t.date, p.id, p.name, p.category, p.source, t.type, "
-        "       t.quantity, t.price, t.total, t.notes "
+        "       t.quantity, t.price, t.total, t.notes, t.currency_rate "
         "FROM transactions t JOIN products p ON t.product_id = p.id "
         "WHERE t.date BETWEEN :from AND :to ";
     if (!type.isEmpty())     sql += "AND t.type = :type ";
@@ -258,10 +269,11 @@ QList<Transaction> DatabaseManager::getTransactions(const QDate& from, const QDa
         t.category    = q.value(4).toString();
         t.source      = q.value(5).toString();
         t.type        = q.value(6).toString();
-        t.quantity    = q.value(7).toDouble();
-        t.price       = q.value(8).toDouble();
-        t.total       = q.value(9).toDouble();
-        t.notes       = q.value(10).toString();
+        t.quantity     = q.value(7).toDouble();
+        t.price        = q.value(8).toDouble();
+        t.total        = q.value(9).toDouble();
+        t.notes        = q.value(10).toString();
+        t.currencyRate = q.value(11).toDouble();
         list.append(t);
     }
     return list;

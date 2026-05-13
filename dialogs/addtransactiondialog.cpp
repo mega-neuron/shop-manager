@@ -73,6 +73,13 @@ void AddTransactionDialog::setupUi()
     m_totalLabel->setStyleSheet("font-weight:bold; font-size:14px; color:#2196F3;");
     form->addRow("", m_totalLabel);
 
+    m_currencyRate = new CleanSpinBox;
+    m_currencyRate->setDecimals(4);
+    m_currencyRate->setRange(0, 9999999);
+    m_currencyRate->setSingleStep(0.01);
+    m_currencyRate->setSpecialValueText(" ");
+    form->addRow("Currency rate (optional)", m_currencyRate);
+
     m_notes = new QLineEdit;
     m_notes->setPlaceholderText("Optional");
     form->addRow("Notes", m_notes);
@@ -211,12 +218,13 @@ void AddTransactionDialog::updateTotal()
 Transaction AddTransactionDialog::transaction() const
 {
     Transaction t;
-    t.date     = m_date->date();
-    t.type     = m_typeCombo->currentText();
-    t.quantity = m_quantity->value();
-    t.price    = m_price->value();
-    t.total    = t.quantity * t.price;
-    t.notes    = m_notes->text().trimmed();
+    t.date         = m_date->date();
+    t.type         = m_typeCombo->currentText();
+    t.quantity     = m_quantity->value();
+    t.price        = m_price->value();
+    t.total        = t.quantity * t.price;
+    t.currencyRate = m_currencyRate->value();
+    t.notes        = m_notes->text().trimmed();
 
     QString name = m_productCombo->currentText();
     if (m_productIds.contains(name))
