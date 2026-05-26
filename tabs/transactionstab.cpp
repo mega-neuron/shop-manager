@@ -97,7 +97,7 @@ void TransactionsTab::setupUi()
     m_table->setColumnCount(HEADERS.size());
     m_table->setHorizontalHeaderLabels(HEADERS);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_table->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_table->setSelectionMode(QAbstractItemView::ExtendedSelection);  // Ctrl/Shift for multi-select
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setAlternatingRowColors(true);
     m_table->setSortingEnabled(true);
@@ -230,18 +230,32 @@ void TransactionsTab::addTransaction()
 
 void TransactionsTab::deleteTransaction()
 {
-    int id = selectedTxId();
-    if (id < 0) { QMessageBox::information(this, "Select", "Please select a transaction first."); return; }
-
-    auto ret = QMessageBox::question(this, "Confirm Delete", "Delete this transaction?");
-    if (ret != QMessageBox::Yes) return;
-
-    if (DatabaseManager::instance().deleteTransaction(id)) {
-        loadData();
-        emit dataChanged();
-    } else {
-        QMessageBox::warning(this, "Error", "Failed to delete transaction.");
+    auto selected = m_table->selectionModel()->selectedRows();
+    if (selected.isEmpty()) {
+        QMessageBox::information(this, "Select", "Please select one or more transactions first.");
+        return;
     }
+
+    QList<int> idsToDelete;
+    for (const auto& idx : selected)
+        idsToDelete.append(m_table->item(idx.row(), 0)->text().toInt());
+
+    QString msg = idsToDelete.size() == 1
+        ? "Delete this transaction?"
+        : QString("Delete %1 transactions?").arg(idsToDelete.size());
+
+    if (QMessageBox::question(this, "Confirm Delete", msg) != QMessageBox::Yes) return;
+
+    int failed = 0;
+    for (int id : idsToDelete)
+        if (!DatabaseManager::instance().deleteTransaction(id)) ++failed;
+
+    if (failed > 0)
+        QMessageBox::warning(this, "Partial delete",
+            QString("Failed to delete %1 of %2 transactions.").arg(failed).arg(idsToDelete.size()));
+
+    loadData();
+    emit dataChanged();
 }
 
 void TransactionsTab::importFile()

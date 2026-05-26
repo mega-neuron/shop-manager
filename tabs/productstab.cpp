@@ -54,7 +54,7 @@ void ProductsTab::setupUi()
     m_table->setColumnCount(HEADERS.size());
     m_table->setHorizontalHeaderLabels(HEADERS);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_table->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_table->setSelectionMode(QAbstractItemView::ExtendedSelection);  // Ctrl/Shift for multi-select
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setAlternatingRowColors(true);
     m_table->setSortingEnabled(true);
@@ -145,21 +145,40 @@ void ProductsTab::editProduct()
 
 void ProductsTab::deleteProduct()
 {
-    int id = selectedProductId();
-    if (id < 0) { QMessageBox::information(this, "Select", "Please select a product first."); return; }
-
-    int row = m_table->currentRow();
-    QString name = m_table->item(row, 1)->text();
-    auto ret = QMessageBox::question(this, "Confirm Delete",
-                 QString("Delete product \"%1\"?\n\nThis will also delete all its transactions.").arg(name));
-    if (ret != QMessageBox::Yes) return;
-
-    if (DatabaseManager::instance().deleteProduct(id)) {
-        loadData(m_search->text());
-        emit dataChanged();
-    } else {
-        QMessageBox::warning(this, "Error", "Failed to delete product.");
+    auto selected = m_table->selectionModel()->selectedRows();
+    if (selected.isEmpty()) {
+        QMessageBox::information(this, "Select", "Please select one or more products first.");
+        return;
     }
+
+    QList<int>  idsToDelete;
+    QStringList names;
+    for (const auto& idx : selected) {
+        int row = idx.row();
+        idsToDelete.append(m_table->item(row, 0)->text().toInt());
+        names.append(m_table->item(row, 1)->text());
+    }
+
+    QString preview = names.mid(0, 5).join("\n");
+    if (names.size() > 5) preview += QString("\n…and %1 more").arg(names.size() - 5);
+
+    QString msg = idsToDelete.size() == 1
+        ? QString("Delete product \"%1\"?\n\nThis will also delete all its transactions.").arg(names.first())
+        : QString("Delete %1 products?\n\n%2\n\nThis will also delete all their transactions.")
+              .arg(idsToDelete.size()).arg(preview);
+
+    if (QMessageBox::question(this, "Confirm Delete", msg) != QMessageBox::Yes) return;
+
+    int failed = 0;
+    for (int id : idsToDelete)
+        if (!DatabaseManager::instance().deleteProduct(id)) ++failed;
+
+    if (failed > 0)
+        QMessageBox::warning(this, "Partial delete",
+            QString("Failed to delete %1 of %2 products.").arg(failed).arg(idsToDelete.size()));
+
+    loadData(m_search->text());
+    emit dataChanged();
 }
 
 void ProductsTab::onSearch(const QString& text)

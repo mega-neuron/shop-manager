@@ -8,6 +8,7 @@
 #include <QPushButton>
 #include <QDialogButtonBox>
 #include <QMessageBox>
+#include <QCompleter>
 
 AddTransactionDialog::AddTransactionDialog(QWidget* parent) : QDialog(parent)
 {
@@ -41,8 +42,16 @@ void AddTransactionDialog::setupUi()
     // Product row: combo + "+ New" button
     QHBoxLayout* prodRow = new QHBoxLayout;
     m_productCombo = new QComboBox;
-    m_productCombo->setEditable(false);
+    m_productCombo->setEditable(true);
+    m_productCombo->setInsertPolicy(QComboBox::NoInsert);
     m_productCombo->setMinimumWidth(220);
+    // Make the dropdown filter as the user types (case-insensitive substring)
+    if (auto* c = m_productCombo->completer()) {
+        c->setCaseSensitivity(Qt::CaseInsensitive);
+        c->setFilterMode(Qt::MatchContains);
+        c->setCompletionMode(QCompleter::PopupCompletion);
+    }
+    m_productCombo->lineEdit()->setPlaceholderText("Type to search…");
     QPushButton* newProdBtn = new QPushButton("+ New");
     newProdBtn->setToolTip("Create a new product");
     connect(newProdBtn, &QPushButton::clicked, this, &AddTransactionDialog::newProduct);
