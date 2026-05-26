@@ -2,6 +2,7 @@
 #include "database/databasemanager.h"
 #include "dialogs/addproductdialog.h"
 #include "utils/format.h"
+#include "auth/authmanager.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QPushButton>
@@ -36,18 +37,22 @@ void ProductsTab::setupUi()
     toolbar->addWidget(m_search);
     toolbar->addStretch();
 
-    QPushButton* addBtn = new QPushButton("+ Add Product");
-    QPushButton* editBtn = new QPushButton("Edit");
-    QPushButton* delBtn  = new QPushButton("Delete");
-    delBtn->setStyleSheet("QPushButton { color: #c0392b; }");
-    toolbar->addWidget(addBtn);
-    toolbar->addWidget(editBtn);
-    toolbar->addWidget(delBtn);
-    main->addLayout(toolbar);
+    const bool admin = AuthManager::instance().isAdmin();
 
-    connect(addBtn,  &QPushButton::clicked, this, &ProductsTab::addProduct);
-    connect(editBtn, &QPushButton::clicked, this, &ProductsTab::editProduct);
-    connect(delBtn,  &QPushButton::clicked, this, &ProductsTab::deleteProduct);
+    QPushButton* addBtn  = new QPushButton("+ Add Product");
+    toolbar->addWidget(addBtn);
+    connect(addBtn, &QPushButton::clicked, this, &ProductsTab::addProduct);
+
+    if (admin) {
+        QPushButton* editBtn = new QPushButton("Edit");
+        QPushButton* delBtn  = new QPushButton("Delete");
+        delBtn->setStyleSheet("QPushButton { color: #c0392b; }");
+        toolbar->addWidget(editBtn);
+        toolbar->addWidget(delBtn);
+        connect(editBtn, &QPushButton::clicked, this, &ProductsTab::editProduct);
+        connect(delBtn,  &QPushButton::clicked, this, &ProductsTab::deleteProduct);
+    }
+    main->addLayout(toolbar);
 
     // Table
     m_table = new QTableWidget;
@@ -62,7 +67,8 @@ void ProductsTab::setupUi()
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_table->setColumnHidden(0, true);    // hide internal ID column
     m_table->verticalHeader()->setVisible(false);
-    connect(m_table, &QTableWidget::cellDoubleClicked, this, &ProductsTab::editProduct);
+    if (admin)
+        connect(m_table, &QTableWidget::cellDoubleClicked, this, &ProductsTab::editProduct);
     main->addWidget(m_table);
 }
 

@@ -3,6 +3,7 @@
 #include "dialogs/addtransactiondialog.h"
 #include "excel/excelimporter.h"
 #include "utils/format.h"
+#include "auth/authmanager.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QGridLayout>
@@ -72,25 +73,32 @@ void TransactionsTab::setupUi()
 
     // Toolbar
     QHBoxLayout* toolbar = new QHBoxLayout;
-    QPushButton* addBtn    = new QPushButton("+ Add Transaction");
-    QPushButton* importBtn = new QPushButton("Import CSV / Excel");
-    QPushButton* exportBtn = new QPushButton("Export CSV");
-    QPushButton* delBtn    = new QPushButton("Delete");
-    delBtn->setStyleSheet("QPushButton { color:#c0392b; }");
+    const bool admin = AuthManager::instance().isAdmin();
+
+    QPushButton* addBtn = new QPushButton("+ Add Transaction");
     toolbar->addWidget(addBtn);
-    toolbar->addWidget(importBtn);
-    toolbar->addWidget(exportBtn);
+    connect(addBtn, &QPushButton::clicked, this, &TransactionsTab::addTransaction);
+
+    if (admin) {
+        QPushButton* importBtn = new QPushButton("Import CSV / Excel");
+        QPushButton* exportBtn = new QPushButton("Export CSV");
+        toolbar->addWidget(importBtn);
+        toolbar->addWidget(exportBtn);
+        connect(importBtn, &QPushButton::clicked, this, &TransactionsTab::importFile);
+        connect(exportBtn, &QPushButton::clicked, this, &TransactionsTab::exportCsv);
+    }
     toolbar->addStretch();
     m_totalLabel = new QLabel;
     m_totalLabel->setStyleSheet("font-weight:bold;");
     toolbar->addWidget(m_totalLabel);
-    toolbar->addWidget(delBtn);
-    main->addLayout(toolbar);
 
-    connect(addBtn,    &QPushButton::clicked, this, &TransactionsTab::addTransaction);
-    connect(importBtn, &QPushButton::clicked, this, &TransactionsTab::importFile);
-    connect(exportBtn, &QPushButton::clicked, this, &TransactionsTab::exportCsv);
-    connect(delBtn,    &QPushButton::clicked, this, &TransactionsTab::deleteTransaction);
+    if (admin) {
+        QPushButton* delBtn = new QPushButton("Delete");
+        delBtn->setStyleSheet("QPushButton { color:#c0392b; }");
+        toolbar->addWidget(delBtn);
+        connect(delBtn, &QPushButton::clicked, this, &TransactionsTab::deleteTransaction);
+    }
+    main->addLayout(toolbar);
 
     // Table
     m_table = new QTableWidget;

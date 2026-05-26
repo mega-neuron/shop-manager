@@ -42,19 +42,24 @@ set(SOURCES
     main.cpp
     mainwindow.cpp
     database/databasemanager.cpp
+    auth/authmanager.cpp
     tabs/dashboardtab.cpp
     tabs/productstab.cpp
     tabs/transactionstab.cpp
     tabs/inventorytab.cpp
     tabs/reportstab.cpp
+    tabs/userstab.cpp
     dialogs/addproductdialog.cpp
     dialogs/addtransactiondialog.cpp
+    dialogs/logindialog.cpp
+    dialogs/firstrundialog.cpp
     excel/excelimporter.cpp
 )
 
 set(HEADERS
     mainwindow.h
     database/databasemanager.h
+    auth/authmanager.h
     models/product.h
     models/transaction.h
     utils/format.h
@@ -64,8 +69,11 @@ set(HEADERS
     tabs/transactionstab.h
     tabs/inventorytab.h
     tabs/reportstab.h
+    tabs/userstab.h
     dialogs/addproductdialog.h
     dialogs/addtransactiondialog.h
+    dialogs/logindialog.h
+    dialogs/firstrundialog.h
     excel/excelimporter.h
 )
 
